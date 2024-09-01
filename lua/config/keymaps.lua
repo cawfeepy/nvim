@@ -19,3 +19,7 @@ keymap("n", "<leader>tp", ":tabp<CR>", silent_opts)
 keymap("n", "<leader>tmp", ":-tabmove<CR>", silent_opts)
 -- move current tab to next position
 keymap("n", "<leader>tmn", ":+tabmove<CR>", silent_opts)
+
+local lazyMapping = { silent = true, noremap = false  }
+keymap("n", "<leader>ll", ":Lazy<CR>", lazyMapping)
+keymap("n", "<leader>lg", ":LazyGit<CR>", silent_opts)

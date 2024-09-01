@@ -16,6 +16,10 @@ return {
     }
   },
   {
+    "nvim-lua/plenary.nvim",
+    lazy = false,
+  },
+  {
     "folke/tokyonight.nvim",
     enabled = false
   },
