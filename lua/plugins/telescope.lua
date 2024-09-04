@@ -17,7 +17,21 @@ return {
             ["<CR>"] = actions.select_default,
           },
         }
+      },
+
+      pickers = {
+        find_files = {
+          hidden = true,
+        },
+        live_grep = {
+          --@usage don't include the filename in the search results
+          only_sort_text = true,
+        },
+        grep_string = {
+          only_sort_text = true,
+        },
       }
+
     }
 end
 }

@@ -20,9 +20,9 @@ local function lsp_keymaps(bufnr)
 
   vim.keymap.set("n", "gr", vim.lsp.buf.references, opts)
   vim.keymap.set("n", "gl", vim.diagnostic.open_float, opts)
-  vim.keymap.set("n", "<space>tD", vim.lsp.buf.type_definition, opts)
+  vim.keymap.set("n", "<leader>tD", vim.lsp.buf.type_definition, opts)
   vim.keymap.set("n", "<C-k>", vim.lsp.buf.signature_help, opts)
-  vim.keymap.set("n", "<space>lr", vim.lsp.buf.rename, opts)
+  vim.keymap.set("n", "<leader>gR", vim.lsp.buf.rename, { buffer = bufnr, noremap = true, silent = true, desc = "Rename" })
   vim.keymap.set("n", "[d", vim.diagnostic.goto_prev, opts)
   vim.keymap.set("n", "]d", vim.diagnostic.goto_next, opts)
 end
