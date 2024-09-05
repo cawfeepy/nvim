@@ -16,7 +16,8 @@ return {
             ["<Leader>q"] = actions.close,
             ["<CR>"] = actions.select_default,
           },
-        }
+        },
+        file_ignore_patterns = { ".git" },
       },
 
       pickers = {
@@ -30,7 +31,11 @@ return {
         grep_string = {
           only_sort_text = true,
         },
-      }
+      },
+      git_files = {
+        hidden = true,
+        show_untracked = true,
+      },
 
     }
 end
