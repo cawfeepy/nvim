@@ -28,6 +28,9 @@ return {
     local vim_react_snippets = require("vim-react-snippets")
     vim_react_snippets.lazy_load()
     cmp.setup({
+      window = {
+        documentation = cmp.config.disable
+      },
       snippet = {
         expand = function(args)
           require("luasnip").lsp_expand(args.body) -- For `luasnip` users.
@@ -46,6 +49,7 @@ return {
         behavior = ConfirmBehavior.Replace,
         select = false,
       },
+
       completion = {
         ---@usage The minimum length of a word to complete on.
         keyword_length = 1,

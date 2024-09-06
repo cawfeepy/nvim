@@ -1,16 +1,22 @@
+local isWezTerm = os.getenv("TERM_PROGRAM") == "WezTerm"
 return {
-  { 
-    "catppuccin/nvim", 
-    name = "catppuccin", 
+
+  {
+    "catppuccin/nvim",
+    name = "catppuccin",
     priority = 1000,
-    config = function()
+    config = function(_, opts)
       require('lualine').setup {
         options = {
-            theme = "catppuccin"
-            -- ... the rest of your lualine config
+          theme = "catppuccin"
         }
       }
+      require("catppuccin").setup(opts)
     end,
+    opts = {
+      transparent_background = isWezTerm,
+      term_colors = isWezTerm
+    },
     dependencies = {
       "nvim-lualine/lualine.nvim"
     }
@@ -31,10 +37,10 @@ return {
 			end,
 		},
   },
-  {
-    "tpope/vim-surround",
-    enabled = true
-  },
+  -- {
+  --   "tpope/vim-surround",
+  --   enabled = true
+  -- },
   {
     "tpope/vim-repeat",
     enabled = true

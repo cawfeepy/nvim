@@ -12,6 +12,10 @@ return {
     end
 
     ts.setup({
+      modules = {},
+      ignore_install = {},
+      sync_install = {},
+      auto_install = {},
       highlight = {
         enable = true,
         disable = {},
