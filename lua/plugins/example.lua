@@ -1,4 +1,5 @@
-local isWezTerm = os.getenv("TERM_PROGRAM") == "WezTerm"
+local TERM_PROGRAM = os.getenv("TERM_PROGRAM")
+local isWezOrAlacrittyTerm = TERM_PROGRAM ~= "iTerm.app"
 return {
 
   {
@@ -14,8 +15,8 @@ return {
       require("catppuccin").setup(opts)
     end,
     opts = {
-      transparent_background = isWezTerm,
-      term_colors = isWezTerm
+      transparent_background = isWezOrAlacrittyTerm,
+      term_colors = isWezOrAlacrittyTerm 
     },
     dependencies = {
       "nvim-lualine/lualine.nvim"

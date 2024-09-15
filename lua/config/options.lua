@@ -4,3 +4,4 @@
 vim.g.autoformat = false
 vim.o.showtabline = 2
 vim.o.termguicolors = true
+

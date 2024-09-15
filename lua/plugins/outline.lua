@@ -3,7 +3,7 @@ return {
   lazy = true,
   cmd = {"Outline", "OutlineOpen"},
   keys = { -- Example mapping to toggle outline
-    { "<leader>o", "<cmd>Outline<CR>", desc = "Toggle outline" },
+    { "<leader>O", "<cmd>Outline<CR>", desc = "Toggle outline" },
   },
   config = function()
     local symbols = require("outline").setup({
