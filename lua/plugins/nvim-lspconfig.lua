@@ -8,8 +8,4 @@ return {
       end
     end, { desc = "LSP | Toggle Inlay Hints", silent = true }),
   },
-  config = function(_, opts)
-    require("lspconfig")
-    inlay_hints = { enabled = true }
-  end,
 }

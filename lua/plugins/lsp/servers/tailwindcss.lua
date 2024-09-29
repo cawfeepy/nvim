@@ -2,9 +2,6 @@ return {
   settings = {
     tailwindcss = {
       classAttributes = { "class", "className", "ngClass" },
-      root_dir = function(...)
-        return require("lspconfig.util").root_pattern(".git")(...)
-      end,
       experimental = {
         classRegex = {
           "tw`([^`]*)", -- tw`...`

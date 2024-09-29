@@ -17,7 +17,6 @@ return {
     "hrsh7th/cmp-buffer",
     "L3MON4D3/LuaSnip",
     "saadparwaiz1/cmp_luasnip",
-    "mlaursen/vim-react-snippets",
     "rafamadriz/friendly-snippets",
   },
   config = function(_, opts)
@@ -25,8 +24,8 @@ return {
     cmp.setup(opts)
 
     vim.api.nvim_set_hl(0, "CmpGhostText", { link = "Comment", default = true })
-    local vim_react_snippets = require("vim-react-snippets")
-    vim_react_snippets.lazy_load()
+    -- local vim_react_snippets = require("vim-react-snippets")
+    -- vim_react_snippets.lazy_load()
     cmp.setup({
       window = {
         documentation = cmp.config.disable

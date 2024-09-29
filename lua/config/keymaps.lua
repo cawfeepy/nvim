@@ -27,4 +27,3 @@ keymap("n", "<leader>k", "$", silent_opts)
 --local lazyMapping = { silent = true, noremap = false  }
 --keymap("n", "<leader>ll", ":Lazy<CR>", lazyMapping)
 --keymap("n", "<leader>lg", ":LazyGit<CR>", silent_opts)
-

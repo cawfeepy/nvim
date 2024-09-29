@@ -6,9 +6,9 @@ M.capabilities = capabilities
 
 local buffer_mappings = {
   normal_mode = {
-    ["gd"] = {"<cmd>lua vim.lsp.buf.definition()<cr>", "Show definition"},
-    ["gD"] = { "<cmd>lua vim.lsp.buf.declaration()<cr>", "Goto Declaration" },
-    ["K"] = { "<cmd>lua vim.lsp.buf.hover()<cr>", "Show hover" },
+    ["gd"] = {"<cmd>lua require('typescript').goToSourceDefinition<CR>", "Show definition"},
+    ["gD"] = { "<cmd>lua vim.lsp.buf.declaration()<cr>", "Goto Declaration!" },
+    ["K"] = { "<cmd>lua vim.lsp.buf.hover()", "Show hover" },
     ["gr"] = { "<cmd>lua require('telescope.builtin').lsp_references()<CR>", "Goto references" },
     ["gi"] = { "<cmd>lua vim.lsp.buf.implementation()<cr>", "Goto Implementation" },
     -- ["gs"] = { "<cmd>lua vim.lsp.buf.signature_help()<cr>", "show signature help" },
@@ -33,6 +33,7 @@ local function lsp_keymaps(bufnr)
   for mode_name, mode_char in pairs(mappings) do
     for key, remap in pairs(buffer_mappings[mode_name]) do
       local opts = { buffer = bufnr, desc = remap[2], noremap = true, silent = true }
+      print(mode_char, key, remap[1], opts)
       vim.keymap.set(mode_char, key, remap[1], opts)
     end
   end
@@ -62,8 +63,8 @@ local function lsp_highlight(client, bufnr)
 end
 
 M.on_attach = function(client, bufnr)
-  lsp_keymaps(bufnr)
   lsp_highlight(client, bufnr)
+  lsp_keymaps(bufnr)
 end
 
 M.on_init = function(client, _)

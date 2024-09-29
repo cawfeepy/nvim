@@ -1,7 +1,6 @@
 local TERM_PROGRAM = os.getenv("TERM_PROGRAM")
 local isWezOrAlacrittyTerm = TERM_PROGRAM ~= "iTerm.app"
 return {
-
   {
     "catppuccin/nvim",
     name = "catppuccin",

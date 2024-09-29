@@ -14,11 +14,11 @@ local function filterReactDTS(value)
 end
 
 M.documentHandler = function(err, result, method, ...)
-  if vim.tbl_islist(result) and #result > 1 then
-    local filtered_result = filter(result, filterReactDTS)
-    return vim.lsp.handlers['textDocument/definition'](err, filtered_result, method, ...)
-  end
-  return vim.lsp.handlers['textDocument/definition'](err, result, method, ...)
+  -- if vim.tbl_islist(result) and #result > 1 then
+  --   local filtered_result = filter(result, filterReactDTS)
+  --   return vim.lsp.handlers['textDocument/definition'](err, filtered_result, method, ...)
+  -- end
+  -- return vim.lsp.handlers['textDocument/definition'](err, result, method, ...)
 end
 
 return M
