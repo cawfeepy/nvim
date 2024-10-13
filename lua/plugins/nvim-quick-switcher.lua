@@ -8,7 +8,7 @@ return {
     end
 
     vim.keymap.set("n", "<leader>oc", find('.+component|[A-Z][a-zA-Z0-9]*\\.tsx', { regex = true, maxdepth=1 }), opts)
-    vim.keymap.set("n", "<leader>oS", find('.+css|.+scss|.+sass', { regex = true, prefix='full' }), opts)
+    vim.keymap.set("n", "<leader>oS", find('*css|*scss|*sass', {max_depth=1, ignore_prefix=true}), opts)
     vim.keymap.set("n", "<leader>orm", find('.+model.ts|.+models.ts|.+types.ts', { regex = true, maxdepth= 1 }), opts)
     vim.keymap.set("n", "<leader>ot", find('.+test|.+spec', { regex = true, maxdepth=1 }), opts)
     vim.keymap.set("n", "<leader>os", find('.+story', { regex = true, maxdepth=1 }), opts)

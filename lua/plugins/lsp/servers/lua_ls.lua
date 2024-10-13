@@ -1,3 +1,4 @@
+-- lua_ls config
 return {
   settings = {
     Lua = {

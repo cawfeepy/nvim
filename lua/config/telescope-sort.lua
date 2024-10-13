@@ -45,6 +45,11 @@ M.custom_find_files = function()
   -- Combine the lists
   local all_files = vim.list_extend(current_dir_files, unique_project_files)
 
+  local max_results = 30
+  if #all_files > max_results then
+    all_files = { unpack(all_files, 1, max_results) }
+  end
+
   -- Create a custom finder
   local finder = finders.new_table {
     results = all_files,

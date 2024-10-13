@@ -7,6 +7,8 @@ local silent = { silent = true }
 local silent_opts = { silent = true, noremap = true }
 
 keymap("i", "kj", "<ESC>", silent)
+vim.api.nvim_set_keymap('i', '<C-l>', '<C-o>A', { noremap = true, silent = true })
+
 keymap("n", "<leader>q", ":q<CR>")
 keymap("n", "<esc>", ":noh<cr>", silent_opts)
 
@@ -24,6 +26,27 @@ keymap("n", "<leader><leader>", "<cmd>TelescopeCurDirSorted<CR>", silent_opts)
 keymap("n", "<leader>j", "^", silent_opts)
 keymap("n", "<leader>k", "$", silent_opts)
 
+-- Store the original diagnostics handler
+local diagnostics_active = true
+local original_publish_diagnostics = vim.lsp.handlers["textDocument/publishDiagnostics"]
+
+-- Function to toggle diagnostics
+local function toggle_diagnostics()
+  diagnostics_active = not diagnostics_active
+  if diagnostics_active then
+    -- Enable diagnostics
+    vim.lsp.handlers["textDocument/publishDiagnostics"] = original_publish_diagnostics
+    print("Diagnostics enabled")
+  else
+    -- Disable diagnostics
+    vim.lsp.handlers["textDocument/publishDiagnostics"] = function() end
+    print("Diagnostics disabled")
+  end
+end
+
+-- Map <leader>d to toggle diagnostics
+keymap('n', '<leader>dd', toggle_diagnostics, { noremap = true, silent = true, desc = "Toggle Diagnostics" })
+--
 --local lazyMapping = { silent = true, noremap = false  }
 --keymap("n", "<leader>ll", ":Lazy<CR>", lazyMapping)
 --keymap("n", "<leader>lg", ":LazyGit<CR>", silent_opts)
