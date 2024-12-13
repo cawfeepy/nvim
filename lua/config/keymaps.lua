@@ -26,6 +26,43 @@ keymap("n", "<leader><leader>", "<cmd>TelescopeCurDirSorted<CR>", silent_opts)
 keymap("n", "<leader>j", "^", silent_opts)
 keymap("n", "<leader>k", "$", silent_opts)
 
+
+--To make the resizing more intuitive, you can determine the behavior of the resize keys based on which side of the window you're currently in. This can be achieved by dynamically checking the position of the window and applying the appropriate resize logic.
+local function adjust_window(direction, delta)
+  -- direction: width is "x" and height is "y"
+  -- delta: whether to "increase" or "decrease"
+
+  local win_pos = vim.fn.winnr()
+  local position
+  if direction == "x" then
+    position = "vertical"
+  elseif direction == "y" then
+    position = "horizontal"
+  end
+
+  local resize = position.." resize "
+  if delta == "increase" then
+    vim.cmd((win_pos == vim.fn.winnr("$") and resize.."-3") or resize.."+3")
+  elseif delta == "decrease" then
+    vim.cmd((win_pos == vim.fn.winnr("$") and resize.."+3") or resize.."-3")
+  end
+end
+
+-- Increase/decrease window width
+keymap('n', '<leader>\'',
+  function() adjust_window("x", "increase") end,
+  silent_opts)
+keymap('n', '<leader>;',
+  function() adjust_window("x", "decrease") end,
+  silent_opts)
+-- Increase/decrease window height remains the same
+keymap('n', '<c-]>',
+  function() adjust_window("y", "increase") end,
+  silent_opts)
+keymap('n', '<c-[>',
+  function() adjust_window("y", "decrease") end,
+  silent_opts)
+
 -- Store the original diagnostics handler
 local diagnostics_active = true
 local original_publish_diagnostics = vim.lsp.handlers["textDocument/publishDiagnostics"]

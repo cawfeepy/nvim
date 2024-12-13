@@ -2,6 +2,17 @@ local TERM_PROGRAM = os.getenv("TERM_PROGRAM")
 local isWezOrAlacrittyTerm = TERM_PROGRAM ~= "iTerm.app"
 return {
   {
+    "pynappo/tabnames.nvim",
+    config = function ()
+      require("tabnames").setup()
+    end
+  },
+  {
+    "chentoast/marks.nvim",
+    event = "VeryLazy",
+    opts = {},
+  },
+  {
     "catppuccin/nvim",
     name = "catppuccin",
     priority = 1000,
