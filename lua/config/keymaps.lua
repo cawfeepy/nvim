@@ -67,22 +67,22 @@ keymap('n', '<c-[>',
 local diagnostics_active = true
 local original_publish_diagnostics = vim.lsp.handlers["textDocument/publishDiagnostics"]
 
--- Function to toggle diagnostics
-local function toggle_diagnostics()
+local diagnostics_active = true
+
+function ToggleDiagnostics()
   diagnostics_active = not diagnostics_active
   if diagnostics_active then
-    -- Enable diagnostics
-    vim.lsp.handlers["textDocument/publishDiagnostics"] = original_publish_diagnostics
+    vim.diagnostic.enable(true)
     print("Diagnostics enabled")
   else
-    -- Disable diagnostics
-    vim.lsp.handlers["textDocument/publishDiagnostics"] = function() end
+    vim.diagnostic.enable(false)
     print("Diagnostics disabled")
   end
 end
 
--- Map <leader>d to toggle diagnostics
-keymap('n', '<leader>dd', toggle_diagnostics, { noremap = true, silent = true, desc = "Toggle Diagnostics" })
+-- Map the toggle function to a key (e.g., <leader>d)
+vim.api.nvim_set_keymap('n', '<leader>dd', ':lua ToggleDiagnostics()<CR>', { noremap = true, silent = true })
+
 --
 --local lazyMapping = { silent = true, noremap = false  }
 --keymap("n", "<leader>ll", ":Lazy<CR>", lazyMapping)
