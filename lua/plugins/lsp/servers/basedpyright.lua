@@ -1,11 +1,12 @@
 -- pyright config
 return {
   settings = {
-    python = {
+    basedpyright = {
       analysis = {
-        -- Set diagnosticMode to 'workspace'
         diagnosticMode = "workspace",
+        typeCheckingMode = "standard",
         autoImportCompletions = true,
+        pythonPath = "/Users/work/.pyenv/shims/python"
       },
     },
   },

@@ -5,7 +5,7 @@
   "suggest.minTriggerInputLength": 1,
   "coc.preferences.formatOnType": true,
   "diagnostic.enable": true,
-  "diagnostic.virtualText": true,
+  "diagnostic.virtualText": false,
   "diagnostic.errorSign": "✖",
   "diagnostic.warningSign": "⚠",
   "diagnostic.infoSign": "ℹ",

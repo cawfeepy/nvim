@@ -22,7 +22,7 @@ return {
       },
       indent = {
         enable = true,
-        disable = {},
+        disable = { 'python', 'c', 'ruby'} -- these and some other langs don't work well
       },
       ensure_installed = {
         "tsx",
