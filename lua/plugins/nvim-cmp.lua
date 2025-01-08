@@ -1,4 +1,6 @@
 local status_cmp_ok, cmp_types = pcall(require, "cmp.types.cmp")
+local config_context = require('cmp.config.context')
+
 if not status_cmp_ok then
   return
 end
@@ -41,11 +43,17 @@ return {
         -- disable completion in comments
         local context = require 'cmp.config.context'
         -- keep command mode completion enabled when cursor is in a comment
+        --
+        if config_context.in_treesitter_capture('string') or config_context.in_treesitter_capture('comment') then
+          return false
+        end
         if vim.api.nvim_get_mode().mode == 'c' then
           return true
+
         else
           return not context.in_treesitter_capture("comment")
             and not context.in_syntax_group("Comment")
+
         end
       end,
       confirm_opts = {
