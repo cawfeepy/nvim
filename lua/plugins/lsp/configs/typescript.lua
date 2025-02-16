@@ -1,5 +1,5 @@
 local on_attach = require("plugins.lsp.opts").on_attach
-local capabilities = require("plugins.lsp.opts").capabilities
+-- local capabilities = require("plugins.lsp.opts").capabilities
 local lcall = require("plugins.lsp.opts").lcall
 local make_lsp_keymaps = require("plugins.lsp.opts").make_lsp_keymaps
 

@@ -1,8 +1,8 @@
 local M = {}
-local cmp_nvim_lsp = require("cmp_nvim_lsp")
+-- local cmp_nvim_lsp = require("cmp_nvim_lsp")
 
-local capabilities = cmp_nvim_lsp.default_capabilities()
-M.capabilities = capabilities
+-- local capabilities = cmp_nvim_lsp.default_capabilities()
+-- M.capabilities = capabilities
 
 M.lcall = function(func)
   return "<cmd>lua "..func.."<CR>"

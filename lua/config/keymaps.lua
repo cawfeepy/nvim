@@ -26,6 +26,11 @@ keymap("n", "<leader><leader>", "<cmd>TelescopeCurDirSorted<CR>", silent_opts)
 keymap("n", "<leader>j", "^", silent_opts)
 keymap("n", "<leader>k", "$", silent_opts)
 
+local builtin = require("telescope.builtin")
+keymap('n', '<leader>fs', builtin.lsp_dynamic_workspace_symbols, { desc = 'Telescope dynamic workspace' })
+keymap("i", "<C-U>", "<C-O>gUiw<Esc>ea", { noremap = true, silent = true })
+
+
 
 --To make the resizing more intuitive, you can determine the behavior of the resize keys based on which side of the window you're currently in. This can be achieved by dynamically checking the position of the window and applying the appropriate resize logic.
 local function adjust_window(direction, delta)

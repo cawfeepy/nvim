@@ -10,3 +10,4 @@ vim.o.encoding = "utf-8"
 vim.o.wrap = true
 vim.o.breakindent = true
 vim.o.linebreak = true
+vim.opt.swapfile = false

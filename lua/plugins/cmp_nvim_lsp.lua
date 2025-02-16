@@ -1,4 +1,4 @@
 return {
-  "hrsh7th/cmp-nvim-lsp",
-  config = true
+  'hrsh7th/cmp-nvim-lsp',
+  enabled = true
 }
