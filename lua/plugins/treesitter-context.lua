@@ -3,7 +3,7 @@ return {
   config = function ()
     require("treesitter-context").setup({
       enable = true,
-      max_lines = 1,
+      max_lines = 2,
       trim_scope = 'inner',
     })
     vim.keymap.set("n", "[c", function()

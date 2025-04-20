@@ -5,20 +5,16 @@ return {
   "hrsh7th/nvim-cmp",
   -- commit = "ae644feb7",
   -- event = "InsertEnter",
-  enabled= true,
+  enabled=true,
   --
-  -- snippet = {
-  --   expand = function(args)
-  --     require("luasnip").lsp_expand(args.body)
-  --   end,
-  -- },
   dependencies = {
-    { 'hrsh7th/cmp-nvim-lsp' },
+    'hrsh7th/cmp-nvim-lsp',
     "hrsh7th/cmp-path",
     "hrsh7th/cmp-buffer",
     "L3MON4D3/LuaSnip",
-    -- "saadparwaiz1/cmp_luasnip",
-    -- "rafamadriz/friendly-snippets",
+    "saadparwaiz1/cmp_luasnip",
+    "rafamadriz/friendly-snippets",
+    "mlaursen/vim-react-snippets",
   },
 
 
@@ -30,36 +26,44 @@ return {
     end
 
     local cmp = require("cmp")
+    local luasnip = require("luasnip")
 
     local ConfirmBehavior = cmp_types.ConfirmBehavior
 
+    require("luasnip.loaders.from_vscode").lazy_load()
+    require("vim-react-snippets").lazy_load()
     cmp.setup({
       enabled = function()
-      local context = require('cmp.config.context')
+        local context = require('cmp.config.context')
 
-      local buftype = vim.api.nvim_buf_get_option(0, 'buftype')
-      local filetype = vim.api.nvim_buf_get_option(0, 'filetype')
+        local buftype = vim.api.nvim_buf_get_option(0, 'buftype')
+        local filetype = vim.api.nvim_buf_get_option(0, 'filetype')
 
-      -- if vim.api.nvim_get_mode().mode == 'c' then
-      --   return false 
-      -- end
-      --
-      -- if not context.in_treesitter_capture("comment")
-      --     and not context.in_syntax_group("Comment") then
-      --   return false
-      -- end
 
-       if filetype == 'text' then
-      return false
-       end
+        -- if vim.api.nvim_get_mode().mode == 'c' then
+        --   return false 
+        -- end
+        --
+        -- if not context.in_treesitter_capture("comment")
+        --     and not context.in_syntax_group("Comment") then
+        --   return false
+        -- end
 
-       if buftype == "prompt" then
-      return false
-       end
+        if filetype == 'text' then
+          return false
+        end
 
-       if context.in_treesitter_capture('string') or context.in_treesitter_capture('comment') then
-      return false
-       end
+        if buftype == "prompt" then
+          return false
+        end
+
+        -- if context.in_treesitter_capture('string') or context.in_treesitter_capture('comment') then
+        --  return false
+        -- end
+
+        if context.in_treesitter_capture('comment') then
+          return false
+        end
 
         return true
 
@@ -81,26 +85,46 @@ return {
         ["<C-b>"] = cmp.mapping.scroll_docs(-5),
         ["<C-f>"] = cmp.mapping.scroll_docs(5),
         ["<C-q>"] = cmp.mapping.abort(),
+
+        ["<Tab>"] = cmp.mapping(function(fallback)
+          if luasnip.expand_or_jumpable() then
+            luasnip.expand_or_jump()
+          else
+            fallback()
+          end
+        end, { "i", "s" }),
+
+        ["<S-Tab>"] = cmp.mapping(function(fallback)
+          if luasnip.jumpable(-1) then
+            luasnip.jump(-1)
+          else
+            fallback()
+          end
+        end, { "i", "s" }),
       },
 
 
       window = {
-        documentation = cmp.config.disable
+        -- documentation = cmp.config.disable,
+        documentation = {
+          border = { "╭", "─", "╮", "│", "╯", "─", "╰", "│" },
+        },
+        completion = cmp.config.window.bordered({
+            winhighlight = 'Normal:CmpPmenu,CursorLine:PmenuSel,Search:None'
+        }),
       },
       -- on_config_done = nil,
-
-      active = true,
 
       completion = {
         keyword_length = 1,
         completeopt = "menu,menuone,noinsert",
       },
 
-    -- snippet = {
-    --   expand = function(args)
-    --     require("luasnip").lsp_expand(args.body) -- For `luasnip` users.
-    --   end,
-    -- },
+      snippet = {
+        expand = function(args)
+          require("luasnip").lsp_expand(args.body) -- For `luasnip` users.
+        end
+      },
 
     -- confirm_opts = {
     --   behavior = ConfirmBehavior.Replace,
@@ -111,39 +135,33 @@ return {
     --   ghost_text = true,
     --   native_menu = false,
     -- },
-      sources = cmp.config.sources({
+
+      sources = {
         {
-          name = "nvim_lsp",
-          group_index = 1,
+          name = "path",
+          option = {
+            trailing_slash = true,
+            label_trailing_slash = true,
+          },
         },
         {
-          name = "luasnip",
-          group_index = 2,
-          option = { use_show_condition = true },
-          entry_filter = function()
-            local context = require("cmp.config.context")
-            return not context.in_treesitter_capture("string")
-              and not context.in_syntax_group("String")
-          end,
+          name = "nvim_lsp",
+          max_item_count = 10,
+        },
+        {
+          name = 'luasnip',
+          option = { show_autosnippets = true }
         },
         {
           name = "nvim_lua",
-          group_index = 3,
         },
         {
           name = "treesitter",
           keyword_length = 4,
-          group_index = 4,
-        },
-        {
-          name = "path",
-          keyword_length = 4,
-          group_index = 4,
         },
         {
           name = "buffer",
-          keyword_length = 3,
-          group_index = 5,
+          keyword_length = 1,
           option = {
             get_bufnrs = function()
               local bufs = {}
@@ -154,7 +172,7 @@ return {
             end,
           },
         },
-      }),
+      },
       formatting = {
         fields = { "kind", "abbr", "menu" },
         max_width = 0,

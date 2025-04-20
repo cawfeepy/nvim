@@ -1,13 +1,16 @@
 return {
   "L3MON4D3/LuaSnip",
-  dependencies = { "rafamadriz/friendly-snippets" },
-  enabled = true,
   config = function()
-    local luasnip = require("luasnip")
+    local ls = require("luasnip")
 
-    luasnip.filetype_extend("javascriptreact", { "html" })
-    luasnip.filetype_extend("typescriptreact", { "html" })
+    -- 1. Load custom snippets – make sure the path is expanded:
+    require("luasnip.loaders.from_lua").lazy_load({
+      paths = vim.fn.stdpath("config") .. "/lua/config/snippets",
+    })
 
-    require("luasnip/loaders/from_vscode").lazy_load({ path = { "../config/my_snippets" } })
+    -- 2. Extend filetypes *from* html *into* tsx/jsx:
+    ls.filetype_extend("typescriptreact", { "html" })
+    ls.filetype_extend("javascriptreact", { "html" })
+
   end,
 }

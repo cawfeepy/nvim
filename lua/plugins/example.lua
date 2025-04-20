@@ -2,15 +2,9 @@ local TERM_PROGRAM = os.getenv("TERM_PROGRAM")
 local isWezOrAlacrittyTerm = TERM_PROGRAM ~= "iTerm.app"
 
 return {
-  -- {
-  --   "LazyVim/LazyVim",
-  --   opts = {
-  --     colorscheme = function()
-  --       -- require("catppuccin").load()
-  --     end,
-  --   },
-  -- },
-
+  {
+    "LazyVim/LazyVim",
+  },
   {
     "Saghen/blink.cmp",
     enabled = false
@@ -36,6 +30,7 @@ return {
           vim.cmd [[colorscheme tokyodark]]
       end,
   },
+  { "bluz71/vim-moonfly-colors", name = "moonfly", lazy = false, priority = 1000 },
   {
     "nvim-lua/plenary.nvim",
     lazy = false,
@@ -55,7 +50,11 @@ return {
   },
   {
     "hrsh7th/cmp-path",
-    lazy = true
+    dependencies = { 'nvim-cmp' }
+  },
+  {
+    "hrsh7th/cmp-buffer",
+    dependencies = { 'nvim-cmp' }
   },
   {
     "nvim-tree/nvim-web-devicons",
@@ -66,17 +65,29 @@ return {
     "nvim-notify",
     enabled = false
   },
+  { 
+    "catppuccin/nvim",
+    name = "catppuccin",
+    priority = 1000,
+    opts = {
+			color_overrides = {
+				mocha = {
+					base = "#000000",
+					mantle = "#000000",
+					crust = "#000000",
+				},
+			},
+    }
+  },
   {
     "nvim-lualine/lualine.nvim",
     event = "VeryLazy",
     after = "Catppuccino.nvim", -- important
     opts = function(_, opts)
       table.insert(opts.sections.lualine_x, "😄")
+
     end,
   },
-  -- { import = "lazyvim.plugins.extras.ui.mini-starter" },
-  --
-  -- { import = "lazyvim.plugins.extras.lang.json" },
 
   -- {
   --   "nvim-lualine/lualine.nvim",

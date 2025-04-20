@@ -21,7 +21,7 @@ keymap("n", "<leader>tp", ":tabp<CR>", silent_opts)
 keymap("n", "<leader>tmp", ":-tabmove<CR>", silent_opts)
 -- move current tab to next position
 keymap("n", "<leader>tmn", ":+tabmove<CR>", silent_opts)
-keymap("n", "<leader><leader>", "<cmd>TelescopeCurDirSorted<CR>", silent_opts)
+-- keymap("n", "<leader><leader>", "<cmd>TelescopeCurDirSorted<CR>", silent_opts)
 
 keymap("n", "<leader>j", "^", silent_opts)
 keymap("n", "<leader>k", "$", silent_opts)

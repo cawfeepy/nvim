@@ -1,11 +1,11 @@
--- local lsp_capabilities = require("cmp_nvim_lsp").default_capabilities()
--- local on_attach = require("plugins.lsp.opts").on_attach
+local on_attach = require("plugins.lsp.opts").on_attach
 
--- local capabilities = vim.tbl_deep_extend(
---   "force",
---   vim.lsp.protocol.make_client_capabilities(),
---   require("cmp_nvim_lsp").default_capabilities()
--- )
+
+local capabilities = vim.tbl_deep_extend(
+  "force",
+  vim.lsp.protocol.make_client_capabilities(),
+  require("cmp_nvim_lsp").default_capabilities()
+)
 
 local make_lsp_keymaps = require("plugins.lsp.opts").make_lsp_keymaps
 local lcall = require("plugins.lsp.opts").lcall
@@ -21,13 +21,19 @@ return
     config = function ()
       local mason_lspconfig = require('mason-lspconfig')
       local lspconfig = require("lspconfig")
-      -- local capabilities = lsp_capabilities
+
+      -- Add the border on hover and on signature help popup window
+      local handlers = {
+          ['textDocument/hover'] = vim.lsp.with(vim.lsp.handlers.hover, { border = 'rounded' }),
+          ['textDocument/signatureHelp'] = vim.lsp.with(vim.lsp.handlers.signature_help, { border = 'rounded' }),
+      }
 
       mason_lspconfig.setup_handlers({
         function(server_name)
           local opts = {
-            -- on_attach = on_attach,
-            -- capabilities = capabilities,
+            on_attach = on_attach,
+            capabilities = capabilities,
+            handlers = handlers,
           }
 
           local require_ok, server = pcall(require, "plugins.lsp.servers." .. server_name)
