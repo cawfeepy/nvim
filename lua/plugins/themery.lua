@@ -8,7 +8,9 @@ return {
         "catppuccin-mocha",
         "moonfly",
         "catppuccin-latte",
-        "rose-pine-dawn"
+        "rose-pine-dawn",
+        "github_dark_high_contrast",
+        "noctishc",
       },
         livePreview = true, -- Apply theme while picking. Default to true.
       })

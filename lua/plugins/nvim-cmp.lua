@@ -1,6 +1,3 @@
-
-
-
 return {
   "hrsh7th/nvim-cmp",
   -- commit = "ae644feb7",
@@ -146,7 +143,7 @@ return {
         },
         {
           name = "nvim_lsp",
-          max_item_count = 10,
+          max_item_count = 14,
         },
         {
           name = 'luasnip',

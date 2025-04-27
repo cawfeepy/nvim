@@ -11,7 +11,8 @@ vim.api.nvim_set_keymap('i', '<C-l>', '<C-o>A', { noremap = true, silent = true 
 
 keymap("n", "<leader>q", ":q<CR>")
 keymap("n", "<esc>", ":noh<cr>", silent_opts)
-
+keymap("n", "gp", "<cmd>lua require('goto-preview').goto_preview_definition()<CR>", silent_opts)
+keymap("n", "q", "<cmd>lua require('goto-preview').close_all_win()<CR>", silent_opts)
 keymap("n", "<leader>ta", ":$tabnew<CR>", silent_opts)
 keymap("n", "<leader>tc", ":tabclose<CR>", silent_opts)
 keymap("n", "<leader>to", ":tabonly<CR>", silent_opts)

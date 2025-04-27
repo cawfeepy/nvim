@@ -12,6 +12,9 @@ return {
       fzf_opts = {
         ["--layout"] = "reverse-list",
       },
+      files = {
+        cwd = vim.fn.getcwd()
+      },
       oldfiles = {
         -- In Telescope, when I used <leader>fr, it would load old buffers.
         -- fzf lua does the same, but by default buffers visited in the current
@@ -19,6 +22,7 @@ return {
         -- back to buffers I was just in. If you missed this from Telescope,
         -- give it a try.
         include_current_session = false,
+        cwd_only = true,
       },
       previewers = {
         builtin = {
