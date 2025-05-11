@@ -4,6 +4,7 @@ return {
     config = function()
       require("themery").setup({
         themes = {
+        "emperor",
         "github_dark_high_contrast",
         "noctishc",
         "tokyodark",

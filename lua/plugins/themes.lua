@@ -8,5 +8,14 @@ return {
     name = 'github-theme'
   },
   {"iagorrr/noctishc.nvim"},
-  {"jamescherti/vim-tomorrow-night-deepblue"}
+  {"jamescherti/vim-tomorrow-night-deepblue"},
+  {
+    "water-sucks/darkrose.nvim",
+    lazy = false,
+    priority = 1000,
+  },
+  {
+    "metalelf0/black-metal-theme-neovim",
+    lazy = false,
+  }
 }
