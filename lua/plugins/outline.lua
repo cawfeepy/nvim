@@ -7,6 +7,9 @@ return {
   },
   config = function()
     local symbols = require("outline").setup({
+      outline_window = {
+        width = 20
+      }
     })
   end,
 }

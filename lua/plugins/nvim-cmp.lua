@@ -6,6 +6,7 @@ return {
   --
   dependencies = {
     'hrsh7th/cmp-nvim-lsp',
+    'hrsh7th/cmp-nvim-lsp-signature-help',
     "hrsh7th/cmp-path",
     "hrsh7th/cmp-buffer",
     "L3MON4D3/LuaSnip",
@@ -109,6 +110,8 @@ return {
         completion = cmp.config.window.bordered({
             winhighlight = 'Normal:CmpPmenu,CursorLine:PmenuSel,Search:None'
         }),
+
+        max_height = 30,  -- Adjust this value as needed
       },
       -- on_config_done = nil,
 
@@ -141,6 +144,8 @@ return {
             label_trailing_slash = true,
           },
         },
+
+        { name = 'nvim_lsp_signature_help' },
         {
           name = "nvim_lsp",
           max_item_count = 14,

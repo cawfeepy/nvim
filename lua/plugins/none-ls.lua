@@ -3,6 +3,7 @@ return {
   {
     "nvimtools/none-ls.nvim",
     event = { "BufReadPre", "BufNewFile" },
+    enabled = false,
     dependencies = {
       "nvim-lua/plenary.nvim",
     },
@@ -17,7 +18,6 @@ return {
           null_ls.builtins.diagnostics.mypy.with({
             extra_args = {
               "--ignore-missing-imports",
-              "--strict",
             },
             -- if needed, override the binary path:
             command = vim.fn.expand("~/.pyenv/shims/mypy"),

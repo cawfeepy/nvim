@@ -34,15 +34,21 @@ return {
       init_options = {
         preferences = {
           includeCompletionsForModuleExports = true,
+          includeCompletionsWithSnippetText = true,
           includeCompletionsForImportStatements = true,
           importModuleSpecifierPreference = "project-relative",
+          completeFunctionCalls = true,
         }
+      },
+      suggest = {
+        completeFunctionCalls = true
       },
       plugins = {
         {
           name = "typescript-plugin-css-modules"
         }
       },
+      referencesCodeLens = { enabled = true },
       inlayHints = {
           includeInlayEnumMemberValueHints = true,
           includeInlayFunctionLikeReturnTypeHints = false,

@@ -7,5 +7,6 @@ return {
     'projekt0n/github-nvim-theme',
     name = 'github-theme'
   },
-  {"iagorrr/noctishc.nvim"}
+  {"iagorrr/noctishc.nvim"},
+  {"jamescherti/vim-tomorrow-night-deepblue"}
 }

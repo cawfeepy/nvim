@@ -4,15 +4,15 @@ return {
     config = function()
       require("themery").setup({
         themes = {
-        "tokyodark",
-        "catppuccin-mocha",
-        "moonfly",
-        "catppuccin-latte",
-        "rose-pine-dawn",
         "github_dark_high_contrast",
         "noctishc",
+        "tokyodark",
+        "tomorrow-night-deepblue",
+        "catppuccin-latte",
+        "rose-pine-dawn",
+        "github_light_default",
       },
-        livePreview = true, -- Apply theme while picking. Default to true.
+        livePreview = true,
       })
     end
   }
