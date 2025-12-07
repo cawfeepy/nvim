@@ -28,8 +28,8 @@ return {
 
     local ConfirmBehavior = cmp_types.ConfirmBehavior
 
-    require("luasnip.loaders.from_vscode").lazy_load()
-    require("vim-react-snippets").lazy_load()
+    -- require("luasnip.loaders.from_vscode").load()
+    -- require("vim-react-snippets").load()
     cmp.setup({
       enabled = function()
         local context = require('cmp.config.context')
@@ -67,7 +67,9 @@ return {
 
       end,
       mapping = {
+        ['<C-E>'] = cmp.mapping.complete(),   -- ← pick any key Neovim can see
         ["<CR>"] = cmp.mapping(
+
           cmp.mapping.confirm({
             select = true,
             behavior = cmp.ConfirmBehavior.Insert,
@@ -108,7 +110,7 @@ return {
           border = { "╭", "─", "╮", "│", "╯", "─", "╰", "│" },
         },
         completion = cmp.config.window.bordered({
-            winhighlight = 'Normal:CmpPmenu,CursorLine:PmenuSel,Search:None'
+          winhighlight = 'Normal:CmpPmenu,CursorLine:PmenuSel,Search:None'
         }),
 
         max_height = 30,  -- Adjust this value as needed
@@ -118,6 +120,7 @@ return {
       completion = {
         keyword_length = 1,
         completeopt = "menu,menuone,noinsert",
+        autocomplete = false,
       },
 
       snippet = {

@@ -8,9 +8,15 @@ return {
   {
     "ibhagwan/fzf-lua",
     opts = {
+      fzf_binds = {
+        ["<C-j>"] = "preview-page-down",
+        ["<C-k>"]   = "preview-page-up",
+      },
       fzf_args = "--no-header",   -- hides the :: <alt-h> … line
+
       fzf_opts = {
         ["--layout"] = "reverse-list",
+        ['--keep-right'] = '',
       },
       files = {
         cwd = vim.fn.getcwd()

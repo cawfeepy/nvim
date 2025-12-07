@@ -27,8 +27,8 @@ keymap("n", "<leader>tmn", ":+tabmove<CR>", silent_opts)
 keymap("n", "<leader>j", "^", silent_opts)
 keymap("n", "<leader>k", "$", silent_opts)
 
-local builtin = require("telescope.builtin")
-keymap('n', '<leader>fs', builtin.lsp_dynamic_workspace_symbols, { desc = 'Telescope dynamic workspace' })
+-- local builtin = require("telescope.builtin")
+-- keymap('n', '<leader>fs', builtin.lsp_dynamic_workspace_symbols, { desc = 'Telescope dynamic workspace' })
 keymap("i", "<C-U>", "<C-O>gUiw<Esc>ea", { noremap = true, silent = true })
 
 

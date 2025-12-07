@@ -20,7 +20,8 @@ return
     },
     config = function ()
       local mason_lspconfig = require('mason-lspconfig')
-      local lspconfig = require("lspconfig")
+      local lsp = vim.lsp
+      local lspconfig = vim.lsp.config
 
       -- Add the border on hover and on signature help popup window
       local handlers = {
@@ -28,7 +29,7 @@ return
           ['textDocument/signatureHelp'] = vim.lsp.with(vim.lsp.handlers.signature_help, { border = 'rounded' }),
       }
 
-      mason_lspconfig.setup_handlers({
+      mason_lspconfig.setup({
         function(server_name)
           local opts = {
             on_attach = on_attach,
@@ -40,7 +41,7 @@ return
           if require_ok then
             opts = vim.tbl_deep_extend("force", server, opts)
           end
-          lspconfig[server_name].setup(opts)
+          lsp[server_name].enable(opts)
         end
       })
     end

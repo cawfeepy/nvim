@@ -16,4 +16,9 @@ return {
     i(2, "property"),
     i(3)
   })),
+  s("ch", fmt('const {{ {} }} = {}({})', {
+    i(3, "data"),        -- what you pull from the hook
+    i(1, "useMyHook"),   -- hook name
+    i(2)                 -- arguments
+  })),
 }
