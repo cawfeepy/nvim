@@ -17,12 +17,12 @@ return {
       sync_install = {},
       auto_install = {},
       highlight = {
-        enable = true,
+        enable = false,
         disable = {},
       },
       indent = {
         enable = true,
-        disable = { 'c', 'ruby'} -- these and some other langs don't work well
+        disable = { 'c', 'ruby' } -- these and some other langs don't work well
       },
       ensure_installed = {
         "tsx",

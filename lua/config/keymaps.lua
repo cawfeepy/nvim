@@ -9,6 +9,9 @@ local silent_opts = { silent = true, noremap = true }
 keymap("i", "kj", "<ESC>", silent)
 vim.api.nvim_set_keymap('i', '<C-l>', '<C-o>A', { noremap = true, silent = true })
 
+keymap("n", "<C-8>", ":split<CR>", silent_opts)
+keymap("n", "<C-9>", ":vsplit<CR>", silent_opts)
+keymap("n", "<C-0>", ":close<CR>", silent_opts)
 keymap("n", "<leader>q", ":q<CR>")
 keymap("n", "<esc>", ":noh<cr>", silent_opts)
 keymap("n", "gp", "<cmd>lua require('goto-preview').goto_preview_definition()<CR>", silent_opts)

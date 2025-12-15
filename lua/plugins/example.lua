@@ -53,10 +53,10 @@ return {
       },
     },
   },
-  {
-    "Saghen/blink.cmp",
-    enabled = false
-  },
+  -- {
+  --   "Saghen/blink.cmp",
+  --   enabled = false
+  -- },
   {
     "pynappo/tabnames.nvim",
     config = function ()
@@ -92,18 +92,18 @@ return {
     dependencies = { "nvim-tree/nvim-web-devicons" },
     opts = { use_diagnostic_signs = true },
   },
-  {
-    "hrsh7th/cmp-buffer",
-    lazy = true
-  },
-  {
-    "hrsh7th/cmp-path",
-    dependencies = { 'nvim-cmp' }
-  },
-  {
-    "hrsh7th/cmp-buffer",
-    dependencies = { 'nvim-cmp' }
-  },
+  -- {
+  --   "hrsh7th/cmp-buffer",
+  --   lazy = true
+  -- },
+  -- {
+  --   "hrsh7th/cmp-path",
+  --   dependencies = { 'nvim-cmp' }
+  -- },
+  -- {
+  --   "hrsh7th/cmp-buffer",
+  --   dependencies = { 'nvim-cmp' }
+  -- },
   {
     "nvim-tree/nvim-web-devicons",
     enabled = true,
