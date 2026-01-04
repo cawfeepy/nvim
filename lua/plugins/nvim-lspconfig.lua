@@ -27,7 +27,7 @@ return {
 
     local buffer_mappings = {
       normal_mode = {
-        ["gd"] = { lcall("vim.lsp.buf.definition()"), "Show definition" },
+        -- ["gd"] = { lcall("vim.lsp.buf.definition()"), "Show definition" },
         ["gD"] = { lcall("vim.lsp.buf.declaration()"), "Goto Declaration!" },
         ["K"]  = { lcall("vim.lsp.buf.hover()"), "Show hover" },
         ["gr"] = { lcall("require('telescope.builtin').lsp_references()"), "Goto references" },
@@ -91,6 +91,9 @@ return {
 
     for _, server in ipairs(servers) do
       local config = require("config.lsp.servers." .. server) or {}
+      if server == "cssmodules_ls" then
+          print("Loading cssmodules_ls config:", vim.inspect(config))
+      end
       vim.lsp.config(server, config)
       vim.lsp.enable(server)
     end
