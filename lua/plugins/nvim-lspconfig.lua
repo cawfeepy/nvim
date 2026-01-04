@@ -1,15 +1,11 @@
 return {
   'neovim/nvim-lspconfig',
-  dependencies = { 
-    'saghen/blink.cmp',
-    'mason-org/mason.nvim',
-    'mason-org/mason-lspconfig.nvim',
-  },
+  dependencies = {
+    "mason-org/mason.nvim",
+    "mason-org/mason-lspconfig.nvim" },
   config = function()
-    local lspconfig = require("lspconfig")
     local capabilities = require('blink.cmp').get_lsp_capabilities()
 
-    
     local function lcall(func)
       return "<cmd>lua " .. func .. "<CR>"
     end
@@ -67,20 +63,36 @@ return {
       lsp_highlight(client, bufnr)
       make_lsp_keymaps(bufnr, buffer_mappings)
     end
+
+    vim.api.nvim_create_autocmd('LspAttach', {
+      callback = function(args)
+        local client = vim.lsp.get_client_by_id(args.data.client_id)
+        local bufnr = args.buf
+
+        lsp_highlight(client, bufnr)
+        make_lsp_keymaps(bufnr, buffer_mappings)
+
+      end,
+    })
+
     local function on_init(client, _)
       if client.supports_method("textDocument/semanticTokens") then
         client.server_capabilities.semanticTokensProvider = nil
       end
     end
 
+    local servers = {
+      "lua_ls",
+      "ts_ls",
+      'basedpyright',
+      'cssmodules_ls',
+      'tailwindcss'
+    }
 
-    local servers = { "lua_ls", "ts_ls", 'basedpyright', 'cssmodules_ls', 'tailwindcss' }
     for _, server in ipairs(servers) do
-      lspconfig[server].setup({
-        capabilities = capabilities,
-        on_attach = on_attach,
-        on_init = on_init,
-      })
+      local config = require("config.lsp.servers." .. server) or {}
+      vim.lsp.config(server, config)
+      vim.lsp.enable(server)
     end
   end
 }

@@ -1,5 +1,7 @@
 -- lua_ls config
 return {
+  cmd = {"lua-language-server", '--stdio'},
+  filetypes = { 'lua' },
   settings = {
     Lua = {
       semantic = {

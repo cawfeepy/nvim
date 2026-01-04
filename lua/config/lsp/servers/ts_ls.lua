@@ -1,4 +1,6 @@
 return {
+  cmd = {'typescript-language-server', '--stdio'},
+  filetypes = {'typescript', 'typescriptreact', 'javascript', 'javascriptreact'},
   handlers = {
     ["textDocument/definition"] = function(err, result, ctx, config)
       if err ~= nil then
