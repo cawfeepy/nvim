@@ -6,6 +6,10 @@ local keymap = vim.keymap.set
 local silent = { silent = true }
 local silent_opts = { silent = true, noremap = true }
 
+local function useOpts(opts)
+  return vim.tbl_extend('force', silent_opts, opts)
+end
+
 keymap("i", "kj", "<ESC>", silent)
 vim.api.nvim_set_keymap('i', '<C-l>', '<C-o>A', { noremap = true, silent = true })
 
@@ -25,7 +29,7 @@ keymap("n", "<leader>tp", ":tabp<CR>", silent_opts)
 keymap("n", "<leader>tmp", ":-tabmove<CR>", silent_opts)
 -- move current tab to next position
 keymap("n", "<leader>tmn", ":+tabmove<CR>", silent_opts)
--- keymap("n", "<leader><leader>", "<cmd>TelescopeCurDirSorted<CR>", silent_opts)
+keymap("n", "<leader><space>", function() Snacks.picker.smart() end, useOpts({desc = 'Smart Find Files'}))
 
 keymap("n", "<leader>j", "^", silent_opts)
 keymap("n", "<leader>k", "$", silent_opts)
@@ -34,6 +38,39 @@ keymap("n", "<leader>k", "$", silent_opts)
 -- keymap('n', '<leader>fs', builtin.lsp_dynamic_workspace_symbols, { desc = 'Telescope dynamic workspace' })
 keymap("i", "<C-U>", "<C-O>gUiw<Esc>ea", { noremap = true, silent = true })
 
+vim.keymap.set('n', 'gd', function()
+  vim.lsp.buf.definition({
+    on_list = function(options)
+      local items = options.items
+      if #items > 1 then
+        local filtered_items = {}
+        for _, item in ipairs(items) do
+          -- Filter out items that are .d.ts files
+          if not item.filename:match("%.d%.ts$") then
+            table.insert(filtered_items, item)
+          end
+        end
+
+        -- If filtering leaves us with at least one result, use the filtered list
+        -- (This ensures we don't break jump-to-definition for normal libraries that ONLY have .d.ts files)
+        if #filtered_items > 0 then
+          items = filtered_items
+        end
+      end
+
+      -- If we have exactly one match (either originally or after filtering), jump to it directly
+      if #items == 1 then
+        local item = items[1]
+        vim.cmd("edit " .. item.filename)
+        vim.api.nvim_win_set_cursor(0, { item.lnum, item.col - 1 })
+      else
+        -- If we still have multiple (or 0), show the standard Quickfix list
+        vim.fn.setqflist({}, ' ', { title = options.title, items = items })
+        vim.cmd('copen')
+      end
+    end,
+  })
+end, { desc = "Go to definition (ignore .d.ts if possible)" })
 
 
 --To make the resizing more intuitive, you can determine the behavior of the resize keys based on which side of the window you're currently in. This can be achieved by dynamically checking the position of the window and applying the appropriate resize logic.

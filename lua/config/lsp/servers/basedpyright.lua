@@ -1,4 +1,4 @@
--- pyright config
+-- basedpyright config
 return {
   settings = {
     basedpyright = {
