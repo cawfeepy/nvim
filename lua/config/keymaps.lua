@@ -13,9 +13,6 @@ end
 keymap("i", "kj", "<ESC>", silent)
 vim.api.nvim_set_keymap('i', '<C-l>', '<C-o>A', { noremap = true, silent = true })
 
-keymap("n", "<C-8>", ":split<CR>", silent_opts)
-keymap("n", "<C-9>", ":vsplit<CR>", silent_opts)
-keymap("n", "<C-0>", ":close<CR>", silent_opts)
 keymap("n", "<leader>q", ":q<CR>")
 keymap("n", "<esc>", ":noh<cr>", silent_opts)
 keymap("n", "gp", "<cmd>lua require('goto-preview').goto_preview_definition()<CR>", silent_opts)
@@ -33,6 +30,11 @@ keymap("n", "<leader>fs", function() Snacks.picker.smart() end, useOpts({desc = 
 
 keymap("n", "<leader>j", "^", silent_opts)
 keymap("n", "<leader>k", "$", silent_opts)
+
+keymap("n", "<C-Enter>", ":split<CR>", silent_opts)
+keymap("n", "<C-'>", ":vsplit<CR>", silent_opts)
+keymap("n", "<C-c>", ":close<CR>", silent_opts)
+keymap("n", "<leader>3", "<cmd>Neotree toggle<CR>", silent_opts)
 
 -- local builtin = require("telescope.builtin")
 -- keymap('n', '<leader>fs', builtin.lsp_dynamic_workspace_symbols, { desc = 'Telescope dynamic workspace' })
