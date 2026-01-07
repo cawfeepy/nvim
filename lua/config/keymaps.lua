@@ -34,7 +34,7 @@ keymap("n", "<leader>k", "$", silent_opts)
 keymap("n", "<C-Enter>", ":split<CR>", silent_opts)
 keymap("n", "<C-'>", ":vsplit<CR>", silent_opts)
 keymap("n", "<C-c>", ":close<CR>", silent_opts)
-keymap("n", "<leader>3", "<cmd>Neotree toggle<CR>", silent_opts)
+keymap("n", "<leader>3", "<cmd>Neotree focus<CR>", silent_opts)
 
 -- local builtin = require("telescope.builtin")
 -- keymap('n', '<leader>fs', builtin.lsp_dynamic_workspace_symbols, { desc = 'Telescope dynamic workspace' })
