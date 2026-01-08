@@ -86,14 +86,12 @@ return {
       "ts_ls",
       'basedpyright',
       'cssmodules_ls',
-      'tailwindcss'
+      'tailwindcss',
+      'css_variables',
     }
 
     for _, server in ipairs(servers) do
       local config = require("config.lsp.servers." .. server) or {}
-      if server == "cssmodules_ls" then
-          print("Loading cssmodules_ls config:", vim.inspect(config))
-      end
       vim.lsp.config(server, config)
       vim.lsp.enable(server)
     end
