@@ -25,6 +25,10 @@ return {
   ---@module 'blink.cmp'
   ---@type blink.cmp.Config
   opts = {
+    enabled = function()
+      local ft = vim.bo.filetype
+      return ft ~= 'markdown' and ft ~= 'text'
+    end,
     snippets = { preset = 'luasnip' },
     completion = {
       documentation = {
