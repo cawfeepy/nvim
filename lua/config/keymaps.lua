@@ -137,6 +137,13 @@ vim.keymap.set("n", "<leader><space>", function()
 end, { desc = "Find files prioritising current directory" })
 
 --
+-- Copy current file path to clipboard
+keymap("n", "<leader>yp", function()
+  local path = vim.fn.expand("%:.")  -- relative path from cwd
+  vim.fn.setreg("+", path)
+  print("Copied: " .. path)
+end, useOpts({ desc = "Copy file path to clipboard" }))
+
 --local lazyMapping = { silent = true, noremap = false  }
 --keymap("n", "<leader>ll", ":Lazy<CR>", lazyMapping)
 --keymap("n", "<leader>lg", ":LazyGit<CR>", silent_opts)

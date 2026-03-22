@@ -5,6 +5,7 @@ return {
     "mason-org/mason-lspconfig.nvim" },
   config = function()
     local capabilities = require('blink.cmp').get_lsp_capabilities()
+    require("config.signature-help").setup()
 
     local function lcall(func)
       return "<cmd>lua " .. func .. "<CR>"

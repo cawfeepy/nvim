@@ -1,53 +1,41 @@
 return {
   "nvim-treesitter/nvim-treesitter",
   build = ":TSUpdate",
-  event = {"BufReadPre", "BufNewFile"},
+  lazy = false,
   dependencies = {
     "nvim-treesitter/nvim-treesitter-textobjects",
   },
   config = function()
-    local status, ts = pcall(require, "nvim-treesitter.configs")
-    if not status then
-      return
-    end
+    local ts = require("nvim-treesitter")
+    ts.setup()
 
-    ts.setup({
-      modules = {},
-      ignore_install = {},
-      sync_install = {},
-      auto_install = {},
-      highlight = {
-        enable = false,
-        disable = {},
-      },
-      indent = {
-        enable = true,
-        disable = { 'c', 'ruby' } -- these and some other langs don't work well
-      },
-      ensure_installed = {
-        "tsx",
-        "toml",
-        "fish",
-        "php",
-        "json",
-        "yaml",
-        "swift",
-        "css",
-        "scss",
-        "html",
-        "lua",
-      },
-      incremental_selection = {
-        enable = true,
-        keymaps = {
-          init_selection = "<C-space>",
-          node_incremental = "<C-space>",
-          scope_incremental = false,
-          node_decremental = "<bs>"
-        }
-      }
+    -- Install parsers (replaces the old ensure_installed)
+    ts.install({
+      "tsx",
+      "toml",
+      "fish",
+      "php",
+      "json",
+      "yaml",
+      -- "swift", -- fails to compile with current tree-sitter CLI
+      "css",
+      "scss",
+      "html",
+      "lua",
+      "python",
+      "typescript",
+      "javascript",
+      "markdown",
+      "markdown_inline",
+      "regex",
     })
-    local parser_config = require("nvim-treesitter.parsers").get_parser_configs()
-    parser_config.tsx.filetype_to_parsername = { "javascript", "typescript.tsx" }
+
+    -- Enable treesitter indentation and incremental selection per filetype
+    vim.api.nvim_create_autocmd("FileType", {
+      callback = function()
+        -- Enable treesitter-based indentation
+        vim.bo.indentexpr = "v:lua.require'nvim-treesitter'.indentexpr()"
+      end,
+    })
   end,
 }

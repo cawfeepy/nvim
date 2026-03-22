@@ -30,19 +30,37 @@ return {
       return ft ~= 'markdown' and ft ~= 'text'
     end,
     snippets = { preset = 'luasnip' },
+    keymap = {
+      preset = 'super-tab',
+      ['<C-/>'] = { 'show', 'hide' },
+      ['<C-n>'] = { function(cmp) return cmp.select_next({ on_ghost_text = true }) end, 'fallback' },
+      ['<C-p>'] = { function(cmp) return cmp.select_prev({ on_ghost_text = true }) end, 'fallback' },
+    },
     completion = {
+      menu = {
+        auto_show = false,
+        border = 'rounded',
+      },
       documentation = {
         auto_show = true,
+        window = { border = 'rounded' },
+      },
+      ghost_text = {
+        enabled = true,
+        show_without_selection = true,
+        show_with_menu = false,
       },
     },
     sources = {
       default = { 'lsp', 'path', 'buffer', 'snippets' },
       providers = {
         lsp = {
-          name = 'Lsp',
+          name = 'LSP',
           enabled = true,
           module = 'blink.cmp.sources.lsp',
-          kind = 'LSP',
+          async = true,
+          timeout_ms = 500,
+          score_offset = 5,
         },
         snippets = {
           name = 'Snippets',
@@ -51,7 +69,7 @@ return {
         },
       },
     },
-    signature = { enabled = true },
+    signature = { enabled = false },
   },
 
   -- opts_extend = { 'sources.default' },

@@ -22,11 +22,6 @@ return {
         cwd = vim.fn.getcwd()
       },
       oldfiles = {
-        -- In Telescope, when I used <leader>fr, it would load old buffers.
-        -- fzf lua does the same, but by default buffers visited in the current
-        -- session are not included. I use <leader>fr all the time to switch
-        -- back to buffers I was just in. If you missed this from Telescope,
-        -- give it a try.
         include_current_session = false,
         cwd_only = true,
       },
@@ -57,12 +52,6 @@ return {
   --   "Saghen/blink.cmp",
   --   enabled = false
   -- },
-  {
-    "pynappo/tabnames.nvim",
-    config = function ()
-      require("tabnames").setup()
-    end
-  },
   {
     "chentoast/marks.nvim",
     event = "VeryLazy",
