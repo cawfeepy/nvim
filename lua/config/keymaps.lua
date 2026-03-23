@@ -6,6 +6,14 @@ local keymap = vim.keymap.set
 local silent = { silent = true }
 local silent_opts = { silent = true, noremap = true }
 
+-- Auto-indent when pressing `i` on an empty line
+keymap("n", "i", function()
+  if #vim.fn.getline(".") == 0 then
+    return [["_cc]]
+  end
+  return "i"
+end, { expr = true, noremap = true })
+
 local function useOpts(opts)
   return vim.tbl_extend('force', silent_opts, opts)
 end

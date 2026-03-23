@@ -11,3 +11,6 @@ vim.o.wrap = true
 vim.o.breakindent = true
 vim.o.linebreak = true
 vim.opt.swapfile = false
+
+vim.opt.list = true
+vim.opt.listchars = { tab = "» ", trail = "·", nbsp = "␣" }
