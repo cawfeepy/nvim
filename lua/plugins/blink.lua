@@ -73,12 +73,36 @@ return {
           async = true,
           timeout_ms = 500,
           score_offset = 5,
+          min_keyword_length = 3,
+          transform_items = function(_, items)
+            return vim.tbl_filter(function(item)
+              return item.kind ~= require('blink.cmp.types').CompletionItemKind.Text
+            end, items)
+          end,
         },
         snippets = {
           name = 'Snippets',
           module = 'blink.cmp.sources.snippets',
           min_keyword_length = 0,
           score_offset = 10,
+          enabled = function()
+            local node = vim.treesitter.get_node()
+            if not node then return true end
+            local suppress = {
+              'arguments', 'formal_parameters',
+              'string', 'string_fragment', 'template_string',
+              'comment', 'import_statement', 'jsx_attribute',
+            }
+            local current = node
+            while current do
+              local t = current:type()
+              for _, s in ipairs(suppress) do
+                if t == s then return false end
+              end
+              current = current:parent()
+            end
+            return true
+          end,
           opts = {
             use_show_condition = false,
           },
