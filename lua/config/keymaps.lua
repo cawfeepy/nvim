@@ -14,6 +14,14 @@ keymap("n", "i", function()
   return "i"
 end, { expr = true, noremap = true })
 
+-- Auto-indent when pressing `a` on an empty line
+keymap("n", "a", function()
+  if #vim.fn.getline(".") == 0 then
+    return [["_cc]]
+  end
+  return "a"
+end, { expr = true, noremap = true })
+
 local function useOpts(opts)
   return vim.tbl_extend('force', silent_opts, opts)
 end
