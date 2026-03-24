@@ -63,8 +63,19 @@ return {
         show_with_menu = false,
       },
     },
+    fuzzy = {
+      max_typos = 0,
+    },
     sources = {
       default = { 'lsp', 'path', 'buffer', 'snippets' },
+      transform_items = function(ctx, items)
+        local keyword = ctx.get_keyword():lower()
+        if keyword == '' then return items end
+        return vim.tbl_filter(function(item)
+          local text = (item.filterText or item.label):lower()
+          return vim.startswith(text, keyword)
+        end, items)
+      end,
       providers = {
         lsp = {
           name = 'LSP',
