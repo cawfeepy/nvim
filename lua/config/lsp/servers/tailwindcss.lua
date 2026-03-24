@@ -1,6 +1,7 @@
 return {
   settings = {
-    tailwindcss = {
+    tailwindCSS = {
+      classFunctions = { "tv" },
       classAttributes = { "class", "className", "ngClass" },
       experimental = {
         classRegex = {

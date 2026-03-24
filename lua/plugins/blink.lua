@@ -84,7 +84,7 @@ return {
           async = true,
           timeout_ms = 500,
           score_offset = 5,
-          min_keyword_length = 3,
+          min_keyword_length = 2,
           transform_items = function(_, items)
             return vim.tbl_filter(function(item)
               return item.kind ~= require('blink.cmp.types').CompletionItemKind.Text

@@ -17,5 +17,9 @@ return {
   {
     "metalelf0/black-metal-theme-neovim",
     lazy = false,
+  },
+  {
+    "sasja-san/codered-nvim",
+    lazy = false,
   }
 }
