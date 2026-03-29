@@ -1,3 +1,11 @@
+local function in_comment()
+  local row, col = unpack(vim.api.nvim_win_get_cursor(0))
+  for _, c in ipairs(vim.treesitter.get_captures_at_pos(0, row - 1, math.max(0, col - 1))) do
+    if c.capture == 'comment' then return true end
+  end
+  return false
+end
+
 return {
   'saghen/blink.cmp',
   dependencies = {
@@ -27,7 +35,8 @@ return {
   opts = {
     enabled = function()
       local ft = vim.bo.filetype
-      return ft ~= 'markdown' and ft ~= 'text'
+      if ft == 'markdown' or ft == 'text' then return false end
+      return not in_comment()
     end,
     snippets = { preset = 'luasnip' },
     keymap = {
@@ -58,7 +67,7 @@ return {
         window = { border = 'rounded' },
       },
       ghost_text = {
-        enabled = true,
+        enabled = function() return not in_comment() end,
         show_without_selection = true,
         show_with_menu = false,
       },
