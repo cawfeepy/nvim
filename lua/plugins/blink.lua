@@ -1,7 +1,7 @@
 local function in_comment()
   local row, col = unpack(vim.api.nvim_win_get_cursor(0))
-  local parser = vim.treesitter.get_parser(0)
-  if not parser then return false end
+  local ok, parser = pcall(vim.treesitter.get_parser, 0)
+  if not ok or not parser then return false end
   parser:parse()
   local node = vim.treesitter.get_node({ pos = { row - 1, math.max(0, col - 1) } })
   if not node then return false end
@@ -112,8 +112,8 @@ return {
           min_keyword_length = 0,
           score_offset = 10,
           enabled = function()
-            local node = vim.treesitter.get_node()
-            if not node then return true end
+            local ok, node = pcall(vim.treesitter.get_node)
+            if not ok or not node then return true end
             local suppress = {
               'arguments', 'formal_parameters',
               'string', 'string_fragment', 'template_string',
