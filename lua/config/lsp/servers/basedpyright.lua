@@ -1,6 +1,6 @@
 -- basedpyright config
 return {
-  cmd = {'basedpyright-langserver', '--stdio'},
+  cmd = {'nice', '-n', '19', 'basedpyright-langserver', '--stdio'},
   filetypes = {'python'},
   settings = {
     basedpyright = {
@@ -14,7 +14,15 @@ return {
         typeCheckingMode = "basic",
         reportImplicitStringConcatenation = true,
         autoImportCompletions = true,
-        pythonPath = "/Users/work/.pyenv/shims/python"
+        pythonPath = vim.fn.expand("~/.pyenv/shims/python"),
+        exclude = {
+          "**/.venv",
+          "**/venv",
+          "**/__pycache__",
+          "**/.git",
+          "**/build",
+          "**/dist",
+        },
       },
     },
   },
