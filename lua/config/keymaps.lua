@@ -6,17 +6,17 @@ local keymap = vim.keymap.set
 local silent = { silent = true }
 local silent_opts = { silent = true, noremap = true }
 
--- Auto-indent when pressing `i` on an empty line
+-- Auto-indent when pressing `i` on an empty/blank line
 keymap("n", "i", function()
-  if #vim.fn.getline(".") == 0 then
+  if vim.fn.getline("."):match("^%s*$") then
     return [["_cc]]
   end
   return "i"
 end, { expr = true, noremap = true })
 
--- Auto-indent when pressing `a` on an empty line
+-- Auto-indent when pressing `a` on an empty/blank line
 keymap("n", "a", function()
-  if #vim.fn.getline(".") == 0 then
+  if vim.fn.getline("."):match("^%s*$") then
     return [["_cc]]
   end
   return "a"
