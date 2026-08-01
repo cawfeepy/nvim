@@ -65,21 +65,95 @@ function M.rename(term, opts)
   end)
 end
 
---- Retag `term`. Task 4 replaces this body with the tag picker.
-function M.retag(term, opts)
+--- Floating list of the tags in use, with an optional row for inventing one.
+---
+--- Three fzf-lua details this depends on, all in its core.lua:
+---
+--- * A real abort never reaches us -- `fn_selected` is skipped outright when
+---   fzf exits without a selection (core.lua:280). fzf-lua installs its own
+---   `dummy_abort` on esc/ctrl-c/ctrl-q only when the caller hasn't claimed
+---   those keys (core.lua:326), so claiming them here is what turns a
+---   dismissal into a callback we can act on.
+--- * `opts.header` is read only as a flag telling fzf-lua to skip building
+---   its own actions header (core.lua:798); it is never displayed. The text
+---   has to go through `fzf_opts`, and `header = false` is what stops
+---   set_header overwriting it.
+--- * `fzf_opts` values are shell-escaped by fzf-lua, so pass raw strings.
+function M.pick_tag(opts)
+  local rows, tag_of = {}, {}
+  for i, entry in ipairs(M.tag_list()) do
+    local row = string.format("%d. %s (%d)", i, entry.tag, entry.count)
+    rows[#rows + 1] = row
+    tag_of[row] = entry.tag
+  end
+  local create_row
+  if opts.allow_create then
+    create_row = string.format("%d. choose your tag", #rows + 1)
+    rows[#rows + 1] = create_row
+  end
+
+  local function cancel()
+    cancelled(opts)
+  end
+
+  require("fzf-lua").fzf_exec(rows, {
+    prompt = "> ",
+    header = false,
+    fzf_opts = { ["--header"] = opts.header },
+    winopts = { height = 0.35, width = 0.45, row = 0.4 },
+    actions = {
+      ["enter"] = function(selected)
+        local row = selected and selected[1]
+        if not row then
+          return cancel()
+        end
+        if create_row and row == create_row then
+          return M._create_tag(opts)
+        end
+        opts.on_choose(tag_of[row])
+      end,
+      ["esc"] = cancel,
+      ["ctrl-c"] = cancel,
+    },
+  })
+end
+
+--- Text prompt for a tag that doesn't exist yet. Dismissing or submitting
+--- empty reopens the list rather than cancelling the whole interaction --
+--- the user asked to pick a tag, and changing their mind about *inventing*
+--- one shouldn't throw that away.
+---@private
+function M._create_tag(opts)
   vim.schedule(function()
-    local current = table.concat(term.tags or {}, ", ")
-    M.prompt({ prompt = "Tags (comma-separated): ", default = current }, function(input)
-      if input == nil then
-        return cancelled(opts)
+    M.prompt({ prompt = "New tag: " }, function(input)
+      local tag = input and vim.trim(input)
+      if tag == nil or tag == "" then
+        return vim.schedule(function()
+          M.pick_tag(opts)
+        end)
       end
-      local tags = {}
-      for tag in input:gmatch("[^,%s]+") do
-        table.insert(tags, tag)
-      end
-      term:update({ tags = tags })
-      require("plugins.ergoterm.labels").save()
+      opts.on_choose(tag)
     end)
+  end)
+end
+
+--- Assign a tag to `term`, replacing whatever it had. One tag, not a set:
+--- a terminal belongs in one place.
+function M.retag(term, opts)
+  opts = opts or {}
+  vim.schedule(function()
+    M.pick_tag({
+      header = opts.header or ("Tag: " .. term.name),
+      allow_create = true,
+      on_cancel = opts.on_cancel,
+      on_choose = function(tag)
+        term:update({ tags = { tag } })
+        require("plugins.ergoterm.labels").save()
+        if opts.on_choose then
+          opts.on_choose(term, tag)
+        end
+      end,
+    })
   end)
 end
 
