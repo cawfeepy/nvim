@@ -83,4 +83,30 @@ function M.retag(term, opts)
   end)
 end
 
+--- Tags currently carried by live terminals, most-used first, alphabetical on
+--- ties. There is no registry: a tag exists exactly as long as some terminal
+--- carries it.
+---
+--- `terms` is injectable so the ordering can be checked without ergoterm.
+function M.tag_list(terms)
+  terms = terms or require("ergoterm").get_all()
+  local counts = {}
+  for _, term in ipairs(terms) do
+    for _, tag in ipairs(term.tags or {}) do
+      counts[tag] = (counts[tag] or 0) + 1
+    end
+  end
+  local list = {}
+  for tag, count in pairs(counts) do
+    list[#list + 1] = { tag = tag, count = count }
+  end
+  table.sort(list, function(a, b)
+    if a.count ~= b.count then
+      return a.count > b.count
+    end
+    return a.tag < b.tag
+  end)
+  return list
+end
+
 return M

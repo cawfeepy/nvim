@@ -150,33 +150,19 @@ return {
     end, { desc = "List all terminals" })
 
     -- Two-step browse: pick a tag, then pick among the terminals carrying it.
-    -- ergoterm has filter_by_tag but no tag picker, so derive the tag list from
-    -- the live terminals -- tags added later via <C-g> show up automatically.
-    local function tag_counts()
-      local counts = {}
-      for _, term in ipairs(ergoterm.get_all()) do
-        for _, tag in ipairs(term.tags) do
-          counts[tag] = (counts[tag] or 0) + 1
-        end
-      end
-      local tags = vim.tbl_keys(counts)
-      table.sort(tags)
-      return tags, counts
-    end
-
     map("n", "<leader>tt", function()
-      local tags, counts = tag_counts()
-      if #tags == 0 then
+      local entries = relabel.tag_list()
+      if #entries == 0 then
         vim.notify("No tagged terminals", vim.log.levels.INFO)
         return
       end
-      vim.ui.select(tags, {
+      vim.ui.select(entries, {
         prompt = "Select tag",
-        format_item = function(tag)
-          return tag .. " (" .. counts[tag] .. ")"
+        format_item = function(entry)
+          return entry.tag .. " (" .. entry.count .. ")"
         end,
-      }, function(tag)
-        if not tag then
+      }, function(entry)
+        if not entry then
           return
         end
         -- Schedule so the tag picker's window is torn down before the terminal
@@ -184,8 +170,8 @@ return {
         vim.schedule(function()
           open_picker(function()
             return {
-              terminals = ergoterm.filter_by_tag(tag),
-              prompt = "Terminals tagged " .. tag,
+              terminals = ergoterm.filter_by_tag(entry.tag),
+              prompt = "Terminals tagged " .. entry.tag,
             }
           end)
         end)
