@@ -48,10 +48,6 @@ return {
         -- closes -- so it comes back intact from the picker.
         layout = "right",
         exclusive_layout = true,
-        -- Tagged like the runners, so <leader>tl and <leader>tt reach them.
-        -- Passing tags explicitly to :TermNew replaces this rather than adding
-        -- to it: the merge is by list index, so {"foo"} wins outright.
-        tags = { "claude" },
       },
       -- Auto-detection would find fzf-lua anyway (telescope isn't installed),
       -- but pinning it means a stray telescope dependency can't hijack this.
@@ -77,8 +73,8 @@ return {
       },
     })
 
-    -- Shared settings for every Claude runner. `tags` is what the picker
-    -- filters on, so anything created here shows up under <leader>tl.
+    -- Shared settings for every Claude runner. `tags` here is only the
+    -- initial label; `meta.claude` is what claudes() actually filters on.
     local claude_runners = ergoterm.with_defaults({
       layout = "right",
       tags = { "claude" },
@@ -92,6 +88,7 @@ return {
       -- persist_mode and the window/normal-mode keymaps come from
       -- terminal_defaults above -- shared with plain :TermNew shells.
       meta = {
+        claude = true,
         add_file = function(file)
           return "@" .. file
         end,
@@ -121,10 +118,15 @@ return {
       callback = labels.save,
     })
 
-    -- filter_by_tag returns a snapshot, so re-run it per invocation; otherwise
-    -- runners created after startup never show up in the picker.
+    -- What makes a terminal a Claude runner is `meta.claude`, set once at
+    -- declaration, not its tag -- tags are free-form labels the user
+    -- reassigns, and retagging must not drop a runner out of the send maps
+    -- below. filter returns a snapshot, so re-run it per invocation;
+    -- otherwise runners created after startup never show up.
     local function claudes()
-      return ergoterm.filter_by_tag("claude")
+      return ergoterm.filter(function(t)
+        return t.meta and t.meta.claude
+      end)
     end
 
     local map = vim.keymap.set
