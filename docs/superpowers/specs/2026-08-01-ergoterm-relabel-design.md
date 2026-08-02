@@ -221,16 +221,32 @@ the declared runner of the same command. Both are out of scope here.
 
 | Key | Action |
 | --- | --- |
-| `<leader>tr` | Rename the focused terminal; picker first if none focused |
-| `<leader>tg` | Tag the focused terminal; picker first if none focused |
+| `<leader>tr` | Rename the current terminal |
+| `<leader>tg` | Tag the current terminal |
+| `<C-;>r` (terminal mode) | Rename without leaving the running program |
 | `<C-r>` (in picker) | Rename the highlighted terminal |
 | `<C-g>` (in picker) | Tag the highlighted terminal |
 
-`<leader>tr` and `<leader>tg` resolve the target with `ergoterm.get_focused()`,
-falling back to `ergoterm.select` with rename/retag as the sole `default`
-callback — which short-circuits the picker when only one terminal exists.
+"The current terminal" is the one under the cursor, or failing that the one you
+were last in — `ergoterm.get_state("last_focused")`, its own bookkeeping, set on
+BufEnter and cleared when the terminal is deleted. An `is_open()` guard keeps
+this from silently relabelling a terminal with no window on screen. Only when
+neither exists does it fall back to `ergoterm.select` with rename/retag as the
+sole `default` callback, which short-circuits the picker when one terminal
+matches.
 
-Both are normal-mode maps, so from a running terminal they need `<C-;><C-;>` or
+That fallback is what makes relabelling work from any pane without a picker
+hop, which is the common case: you are looking at the terminal, not sitting
+in it.
+
+`<C-;>r` exists because `<leader>` maps are normal-mode only, so renaming from
+inside a running program otherwise costs a trip through `<C-;><C-;>`. It makes
+`<C-;>` a shared prefix, so nvim waits `timeoutlen` after it to tell `<C-;><C-;>`
+and `<C-;>r` apart; `<C-\><C-\>` is unaffected. The prompt takes focus and
+snacks leaves normal mode behind, so the binding re-focuses the terminal on the
+way out via `rename`'s `on_done` — `persist_mode` then restores terminal mode.
+
+The `<leader>` maps are normal-mode only, so from a running terminal they need `<C-;><C-;>` or
 `<C-\><C-\>` first. That matches every other `<leader>` map in a terminal and is
 not worth a terminal-mode binding.
 

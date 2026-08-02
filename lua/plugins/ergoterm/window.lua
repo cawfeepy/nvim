@@ -35,6 +35,28 @@ function M.on_open(term)
       desc = "Enter normal mode",
     })
   end
+  -- Rename without leaving the program: <leader> maps are normal-mode only,
+  -- so from terminal mode renaming otherwise costs a trip through <C-;><C-;>.
+  --
+  -- This makes <C-;> a shared prefix, so nvim now waits `timeoutlen` after it
+  -- to tell <C-;><C-;> and <C-;>r apart. That delay is the price of the
+  -- binding; <C-\> above stays a double-tap and is unaffected.
+  --
+  -- The prompt steals focus from the terminal, and snacks leaves us in normal
+  -- mode afterwards, so focus it again on the way out -- persist_mode then
+  -- restores terminal mode, putting the cursor back where it was typing.
+  vim.keymap.set("t", "<C-;>r", function()
+    require("plugins.ergoterm.relabel").rename(term, {
+      on_done = function(t)
+        vim.schedule(function()
+          t:focus()
+        end)
+      end,
+    })
+  end, {
+    buffer = buf,
+    desc = "Rename terminal",
+  })
 end
 
 -- Winbar label identifying the runner a window holds: "claude/claude (sonnet)".

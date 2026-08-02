@@ -228,10 +228,26 @@ return {
     -- reopen_picker is long-lived -- it holds whichever list was opened last,
     -- from any keymap -- so handing it to the focused path would make Esc pop
     -- open an unrelated picker from minutes ago instead of simply backing out.
-    local function with_terminal(prompt, fn)
+    -- The terminal to act on: the one under the cursor, or failing that the
+    -- one you were last in, so relabelling works from any pane without a
+    -- picker. `last_focused` is ergoterm's own bookkeeping -- set on BufEnter,
+    -- cleared when that terminal is deleted -- and the is_open() guard keeps
+    -- this from silently renaming something with no window on screen.
+    local function current_terminal()
       local focused = ergoterm.get_focused()
       if focused then
-        return fn(focused, nil)
+        return focused
+      end
+      local last = ergoterm.get_state("last_focused")
+      if last and last:is_open() then
+        return last
+      end
+    end
+
+    local function with_terminal(prompt, fn)
+      local term = current_terminal()
+      if term then
+        return fn(term, nil)
       end
       open_picker(function()
         return {

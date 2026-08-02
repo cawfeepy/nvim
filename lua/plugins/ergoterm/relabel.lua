@@ -47,7 +47,9 @@ local function cancelled(opts)
 end
 
 --- Rename `term`. `opts.on_cancel` runs when the prompt is dismissed or
---- submitted empty, so a picker caller can put its list back.
+--- submitted empty, so a picker caller can put its list back. `opts.on_done`
+--- runs after a successful rename, which is how the terminal-mode binding
+--- gets the cursor back into the terminal it just renamed.
 function M.rename(term, opts)
   vim.schedule(function()
     M.prompt({ prompt = "Rename terminal: ", default = term.name }, function(input)
@@ -56,6 +58,9 @@ function M.rename(term, opts)
         -- Write through immediately rather than relying solely on
         -- VimLeavePre, which a crash or SIGKILL never reaches.
         require("plugins.ergoterm.labels").save()
+        if opts and opts.on_done then
+          opts.on_done(term, input)
+        end
       else
         -- Dismissed (nil) or submitted empty: nothing changed, so put the
         -- picker back rather than dropping the user out.
