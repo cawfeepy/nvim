@@ -240,6 +240,7 @@ the declared runner of the same command. Both are out of scope here.
 
 | Key | Action |
 | --- | --- |
+| `<leader>tn` | New terminal — asks for a tag before building anything |
 | `<leader>tr` | Rename the current terminal |
 | `<leader>tg` | Tag the current terminal |
 | `<C-;>r` (terminal mode) | Rename without leaving the running program |

@@ -257,6 +257,10 @@ return {
       sonnet:toggle()
     end, { desc = "Toggle Claude (sonnet)" })
 
+    -- Through the command rather than commands.new, so this inherits the tag
+    -- float, the tag templates and the shell naming from the override above.
+    map("n", "<leader>tn", "<Cmd>TermNew<CR>", { desc = "New terminal" })
+
     map("n", "<leader>tl", function()
       open_picker(function()
         return { terminals = claudes(), prompt = "Select Claude runner" }
