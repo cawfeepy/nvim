@@ -387,7 +387,8 @@ return {
       local file = vim.fn.expand("%:p")
       ergoterm.select_started({
         terminals = claudes(),
-        prompt = "Send file to",
+        picker = picker.titled("tag:claude"),
+        prompt = "Send file> ",
         callbacks = function(term)
           return term:send({ term.meta.add_file(file) }, { new_line = false })
         end,
@@ -398,7 +399,8 @@ return {
     map("n", "<leader>ts", function()
       ergoterm.select_started({
         terminals = claudes(),
-        prompt = "Send line to",
+        picker = picker.titled("tag:claude"),
+        prompt = "Send line> ",
         callbacks = function(term)
           return term:send("single_line")
         end,
@@ -409,7 +411,8 @@ return {
     map("v", "<leader>ts", function()
       ergoterm.select_started({
         terminals = claudes(),
-        prompt = "Send selection to",
+        picker = picker.titled("tag:claude"),
+        prompt = "Send selection> ",
         callbacks = function(term)
           return term:send("visual_selection", { trim = false })
         end,
