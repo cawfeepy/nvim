@@ -149,6 +149,36 @@ return {
       end)
     end, { desc = "List all terminals" })
 
+    -- Act on the terminal under the cursor when there is one, otherwise ask.
+    -- ergoterm.select short-circuits the picker when a single terminal matches
+    -- and there is exactly one callback named `default`, so a lone terminal
+    -- goes straight through without a list.
+    local function with_terminal(prompt, fn)
+      local focused = ergoterm.get_focused()
+      if focused then
+        return fn(focused)
+      end
+      open_picker(function()
+        return {
+          terminals = ergoterm.get_all(),
+          prompt = prompt,
+          callbacks = { default = { fn = fn, desc = "Select" } },
+        }
+      end)
+    end
+
+    map("n", "<leader>tr", function()
+      with_terminal("Rename which terminal?", function(term)
+        relabel.rename(term, { on_cancel = reopen })
+      end)
+    end, { desc = "Rename terminal" })
+
+    map("n", "<leader>tg", function()
+      with_terminal("Tag which terminal?", function(term)
+        relabel.retag(term, { on_cancel = reopen })
+      end)
+    end, { desc = "Tag terminal" })
+
     -- Two-step browse: pick a tag, then pick among the terminals carrying it.
     -- Same float as retag, minus the create row -- browsing to a tag nothing
     -- carries would only ever show an empty list.
