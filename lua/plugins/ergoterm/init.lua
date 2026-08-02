@@ -383,6 +383,9 @@ return {
 
     -- The send maps below use select_started: no picker when zero or one
     -- runner is going, picker only once several are live.
+    --
+    -- Same tag:claude caveat as <leader>tl above: these list by meta.claude,
+    -- not by tag.
     map("n", "<leader>tf", function()
       local file = vim.fn.expand("%:p")
       ergoterm.select_started({
