@@ -326,6 +326,9 @@ return {
       open_picker(function()
         return {
           terminals = ergoterm.get_all(),
+          -- Titled with the list, not the action: `prompt` is the action, and
+          -- callers pass it already shaped as one ("Rename> ").
+          picker = picker.titled("all terminals"),
           prompt = prompt,
           callbacks = {
             default = {
@@ -340,13 +343,13 @@ return {
     end
 
     map("n", "<leader>tr", function()
-      with_terminal("Rename which terminal?", function(term, on_cancel)
+      with_terminal("Rename> ", function(term, on_cancel)
         relabel.rename(term, { on_cancel = on_cancel })
       end)
     end, { desc = "Rename terminal" })
 
     map("n", "<leader>tg", function()
-      with_terminal("Tag which terminal?", function(term, on_cancel)
+      with_terminal("Set tag> ", function(term, on_cancel)
         relabel.retag(term, { on_cancel = on_cancel })
       end)
     end, { desc = "Tag terminal" })
