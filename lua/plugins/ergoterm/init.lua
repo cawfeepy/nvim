@@ -150,32 +150,29 @@ return {
     end, { desc = "List all terminals" })
 
     -- Two-step browse: pick a tag, then pick among the terminals carrying it.
+    -- Same float as retag, minus the create row -- browsing to a tag nothing
+    -- carries would only ever show an empty list.
     map("n", "<leader>tt", function()
-      local entries = relabel.tag_list()
-      if #entries == 0 then
+      if #relabel.tag_list() == 0 then
         vim.notify("No tagged terminals", vim.log.levels.INFO)
         return
       end
-      vim.ui.select(entries, {
-        prompt = "Select tag",
-        format_item = function(entry)
-          return entry.tag .. " (" .. entry.count .. ")"
-        end,
-      }, function(entry)
-        if not entry then
-          return
-        end
-        -- Schedule so the tag picker's window is torn down before the terminal
-        -- picker opens; stacking two fzf-lua windows in one tick misbehaves.
-        vim.schedule(function()
-          open_picker(function()
-            return {
-              terminals = ergoterm.filter_by_tag(entry.tag),
-              prompt = "Terminals tagged " .. entry.tag,
-            }
+      relabel.pick_tag({
+        header = "Browse terminals by tag:",
+        allow_create = false,
+        on_choose = function(tag)
+          -- Schedule so the tag float is torn down before the terminal picker
+          -- opens; stacking two fzf-lua windows in one tick misbehaves.
+          vim.schedule(function()
+            open_picker(function()
+              return {
+                terminals = ergoterm.filter_by_tag(tag),
+                prompt = "Terminals tagged " .. tag,
+              }
+            end)
           end)
-        end)
-      end)
+        end,
+      })
     end, { desc = "List terminals by tag" })
 
     -- The send maps below use select_started: no picker when zero or one
