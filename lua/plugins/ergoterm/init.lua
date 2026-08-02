@@ -182,29 +182,41 @@ return {
     -- ergoterm.select short-circuits the picker when a single terminal matches
     -- and there is exactly one callback named `default`, so a lone terminal
     -- goes straight through without a list.
+    --
+    -- `fn` receives an on_cancel only when a picker was actually opened.
+    -- reopen_picker is long-lived -- it holds whichever list was opened last,
+    -- from any keymap -- so handing it to the focused path would make Esc pop
+    -- open an unrelated picker from minutes ago instead of simply backing out.
     local function with_terminal(prompt, fn)
       local focused = ergoterm.get_focused()
       if focused then
-        return fn(focused)
+        return fn(focused, nil)
       end
       open_picker(function()
         return {
           terminals = ergoterm.get_all(),
           prompt = prompt,
-          callbacks = { default = { fn = fn, desc = "Select" } },
+          callbacks = {
+            default = {
+              fn = function(term)
+                fn(term, reopen)
+              end,
+              desc = "Select",
+            },
+          },
         }
       end)
     end
 
     map("n", "<leader>tr", function()
-      with_terminal("Rename which terminal?", function(term)
-        relabel.rename(term, { on_cancel = reopen })
+      with_terminal("Rename which terminal?", function(term, on_cancel)
+        relabel.rename(term, { on_cancel = on_cancel })
       end)
     end, { desc = "Rename terminal" })
 
     map("n", "<leader>tg", function()
-      with_terminal("Tag which terminal?", function(term)
-        relabel.retag(term, { on_cancel = reopen })
+      with_terminal("Tag which terminal?", function(term, on_cancel)
+        relabel.retag(term, { on_cancel = on_cancel })
       end)
     end, { desc = "Tag terminal" })
 
