@@ -113,6 +113,35 @@ return {
     -- declaration to restore onto.
     labels.restore()
 
+    -- ergoterm registers :TermNew during setup() as a thin wrapper over
+    -- commands.new, which returns the created (and focused) terminal. Re-register
+    -- it to ask for a tag, reusing ergoterm's own completion function so
+    -- `:TermNew cmd=... layout=...` keeps completing.
+    --
+    -- The plugin's `on_create` setting would be the obvious hook, but it is
+    -- listed in the allowed settings and never called from anywhere.
+    vim.api.nvim_create_user_command("TermNew", function(opts)
+      local term = require("ergoterm.commands").new(opts.args)
+      -- Only ask when nothing has answered already: `:TermNew tags=foo` is
+      -- an explicit answer, and the declared runners set their tags at
+      -- construction. Dismissing leaves it untagged, still reachable
+      -- through <leader>tL.
+      if term and #term.tags == 0 then
+        relabel.retag(term, {
+          header = "How do you want to tag this:",
+          -- commands.new focuses the new terminal and it starts in insert
+          -- mode; the float then opens over it. fzf-lua's restore doesn't
+          -- reliably land us back inside, so re-focus explicitly.
+          on_choose = function(t)
+            t:focus()
+          end,
+        })
+      end
+    end, {
+      complete = require("ergoterm.commandline").term_new_complete,
+      nargs = "*",
+    })
+
     vim.api.nvim_create_autocmd("VimLeavePre", {
       desc = "Persist ergoterm names and tags",
       callback = labels.save,
