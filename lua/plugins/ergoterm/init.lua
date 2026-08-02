@@ -113,30 +113,71 @@ return {
     -- declaration to restore onto.
     labels.restore()
 
+    -- A tag is a template as well as a label: some tags imply what the
+    -- terminal should be running. Anything without an entry here is a plain
+    -- shell, which is ergoterm's own default when no `cmd` is given.
+    --
+    -- `cmd` has to be supplied at construction -- it is deliberately absent
+    -- from ergoterm's updatable settings, and the labels file keys on it
+    -- precisely because it can't change afterwards.
+    local tag_templates = {
+      claude = {
+        cmd = "claude --model sonnet",
+        -- Makes it a real runner rather than a shell that happens to run
+        -- claude: claudes() filters on this, so <leader>tl lists it and the
+        -- <leader>tf/<leader>ts send maps will target it.
+        meta = { claude = true },
+      },
+    }
+
     -- ergoterm registers :TermNew during setup() as a thin wrapper over
-    -- commands.new, which returns the created (and focused) terminal. Re-register
-    -- it to ask for a tag, reusing ergoterm's own completion function so
+    -- commands.new. Re-register it to ask for a tag *before* building
+    -- anything, reusing ergoterm's own completion function so
     -- `:TermNew cmd=... layout=...` keeps completing.
     --
     -- The plugin's `on_create` setting would be the obvious hook, but it is
-    -- listed in the allowed settings and never called from anywhere.
+    -- listed in the allowed settings and never called from anywhere -- and it
+    -- would fire too late regardless, since the tag now decides the command.
     vim.api.nvim_create_user_command("TermNew", function(opts)
-      local term = require("ergoterm.commands").new(opts.args)
-      -- Only ask when nothing has answered already: `:TermNew tags=foo` is
-      -- an explicit answer, and the declared runners set their tags at
-      -- construction. Dismissing leaves it untagged, still reachable
-      -- through <leader>tL.
-      if term and #term.tags == 0 then
-        relabel.retag(term, {
-          header = "How do you want to tag this:",
-          -- commands.new focuses the new terminal and it starts in insert
-          -- mode; the float then opens over it. fzf-lua's restore doesn't
-          -- reliably land us back inside, so re-focus explicitly.
-          on_choose = function(t)
-            t:focus()
-          end,
-        })
+      local commandline = require("ergoterm.commandline")
+      local parsed = commandline.parse(opts.args)
+      -- `:TermNew tags=foo` already answers the question, so build it now.
+      if parsed.tags and #parsed.tags > 0 then
+        return require("ergoterm.commands").new(opts.args)
       end
+      relabel.pick_tag({
+        header = "How do you want to tag this:",
+        allow_create = true,
+        -- No on_cancel: nothing has been created yet, so backing out simply
+        -- leaves no terminal behind.
+        on_choose = function(tag)
+          local template = tag_templates[tag]
+          local args = opts.args
+          -- An explicit `cmd=` always wins; a template only fills the gap.
+          -- Appending is safe because the value is ours, not user input --
+          -- a tag with a space in it would otherwise break arg parsing.
+          if template and not parsed.cmd then
+            args = args .. ' cmd="' .. template.cmd .. '"'
+          end
+          local term = require("ergoterm.commands").new(args)
+          if not term then
+            return
+          end
+          -- Tag and meta go on afterwards rather than through the arg string,
+          -- which is split on spaces and would mangle a multi-word tag.
+          local settings = { tags = { tag } }
+          if template and template.meta then
+            settings.meta = vim.tbl_extend("force", term.meta or {}, template.meta)
+          end
+          term:update(settings)
+          labels.save()
+          -- fzf-lua restores the pre-picker window after the action returns,
+          -- which lands after commands.new focused us. Re-assert it.
+          vim.schedule(function()
+            term:focus()
+          end)
+        end,
+      })
     end, {
       complete = require("ergoterm.commandline").term_new_complete,
       nargs = "*",

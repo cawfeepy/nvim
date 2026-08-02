@@ -129,38 +129,58 @@ Reachable from `<C-g>` in the terminal picker and from `<leader>tg`.
 picker filtered to that tag. That removes the second, differently-styled tag list
 that exists today.
 
-## Feature: tagging at `:TermNew`
+## Feature: choosing a tag at `:TermNew`
 
-`on_create` is unusable (see above), so `init.lua` re-registers the command after
-`ergoterm.setup()`:
+**Revised after first use.** The original design created the terminal and then
+asked for a tag. In practice the question comes first: what you pick decides what
+the terminal *is*, not just what it is called.
+
+A tag is therefore a template as well as a label. `tag_templates` maps a tag to
+the settings a terminal carrying it should be built with; anything absent from
+that table is a plain shell, which is ergoterm's own default when no `cmd` is
+given.
 
 ```lua
-vim.api.nvim_create_user_command("TermNew", function(opts)
-  local term = require("ergoterm.commands").new(opts.args)
-  if term and #term.tags == 0 then
-    relabel.retag(term, { header = "How do you want to tag this:" })
-  end
-end, {
-  complete = require("ergoterm.commandline").term_new_complete,
-  nargs = "*",
-})
+local tag_templates = {
+  claude = {
+    cmd = "claude --model sonnet",
+    meta = { claude = true },
+  },
+}
 ```
+
+`cmd` must be supplied at construction — it is deliberately absent from
+ergoterm's updatable settings, and the labels file keys on it precisely because
+it cannot change afterwards. That is what forces the pick to happen first.
+
+`meta.claude` makes a claude-tagged terminal a real runner rather than a shell
+that happens to run claude: `claudes()` filters on it, so `<leader>tl` lists it
+and the `<leader>tf` / `<leader>ts` send maps target it.
+
+`on_create` is unusable (see above) and would fire too late regardless, so
+`init.lua` re-registers the command after `ergoterm.setup()`. The flow:
+
+1. `:TermNew tags=foo` already answers the question — build immediately, no float.
+2. Otherwise open `pick_tag`. Nothing exists yet.
+3. On choose: append the template's `cmd` **only if** the user gave no `cmd=` of
+   their own, build via `commands.new`, then apply `tags` and `meta` with
+   `term:update` and save the labels.
+4. On cancel: no terminal is created. Nothing was built yet, so there is nothing
+   to leave behind.
 
 Reusing ergoterm's own `term_new_complete` keeps `:TermNew` completion intact.
 
-The `#term.tags == 0` guard does three jobs: `:TermNew tags=foo` skips the prompt
-because an explicit tag is already an answer; the declared Claude runners are
-untouched because they set tags at construction; and a terminal created through
-the Lua API without tags gets asked too, which is the right default.
+Two details worth keeping. An explicit `cmd=` always wins — the template only
+fills a gap, so `:TermNew cmd=htop` tagged `claude` runs htop. And `tags` is
+applied through `term:update` rather than appended to the argument string,
+because the argument parser splits on spaces and a multi-word tag would be
+mangled; only `cmd`, whose value this code authors itself, is appended.
 
-Esc leaves the terminal untagged. It is still reachable through `<leader>tL`,
-which ignores tags entirely.
-
-**Ordering wrinkle.** `commands.new` focuses the new terminal and it starts in
-insert mode; the fzf float then opens over it. This is the same teardown-ordering
-problem the file already documents for `vim.ui.input`, and gets the same
-treatment: schedule the picker rather than opening it inline, and re-focus the
-terminal explicitly from `on_choose` instead of trusting fzf-lua's restore.
+**Ordering wrinkle.** fzf-lua restores the pre-picker window after the action
+returns, which lands after `commands.new` has focused the new terminal. This is
+the same teardown-ordering problem the file already documents for
+`vim.ui.input`, and gets the same treatment: re-assert the focus from a
+`vim.schedule` rather than trusting fzf-lua's restore.
 
 ## Decoupling the Claude filter
 
@@ -229,12 +249,19 @@ implementing, in a fresh `nvim`:
    lists it — the `meta.claude` decoupling.
 5. `<leader>tt` now lists `claude` and `work` with counts, and drilling into one
    opens the filtered terminal picker.
-6. `:TermNew` prompts with `How do you want to tag this:`. On a session where no
-   terminal carries `term` yet, the list is `claude` and `choose your tag` only —
-   choose the latter and enter `term`. `<leader>tt` then offers `term`.
-7. `:TermNew tags=scratch` does not prompt.
-8. `:TermNew` then Esc leaves an untagged terminal that `<leader>tL` still finds.
-9. `:qa` and reopen: the renamed runner and its tag are both restored.
+6. `:TermNew` opens the float headed `How do you want to tag this:` and **no
+   terminal appears yet** — the window stays as it was until you choose.
+7. Choose `claude`: a terminal opens running `claude --model sonnet`, tagged
+   `claude`, and the cursor lands inside it. `<leader>tl` lists it and
+   `<leader>tf` offers it as a send target — it is a full runner, not a shell
+   that happens to run claude.
+8. `:TermNew`, then `choose your tag`, enter `notes`: a plain shell opens tagged
+   `notes`. `<leader>tt` then offers `notes`; `<leader>tl` does not list it.
+9. `:TermNew cmd=htop`, then choose `claude`: runs htop, tagged `claude`. An
+   explicit command always wins over the template.
+10. `:TermNew tags=scratch` does not prompt at all.
+11. `:TermNew` then Esc creates nothing — terminal count is unchanged.
+12. `:qa` and reopen: the renamed runner and its tag are both restored.
 
 ## Out of scope
 
