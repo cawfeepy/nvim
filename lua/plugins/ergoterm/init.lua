@@ -138,13 +138,72 @@ return {
     -- The plugin's `on_create` setting would be the obvious hook, but it is
     -- listed in the allowed settings and never called from anywhere -- and it
     -- would fire too late regardless, since the tag now decides the command.
+    -- ergoterm names an unnamed terminal after its `cmd`, which for a plain
+    -- shell is whatever `vim.o.shell` holds -- usually an absolute path, so
+    -- the picker ends up listing "/bin/zsh". Name shells after the shell
+    -- itself: zsh, then zsh-1, zsh-2.
+    --
+    -- ergoterm's own duplicate handling would do this, but its suffixes start
+    -- at -2 (zsh, zsh-2, zsh-3), so the name is computed here instead. It must
+    -- be computed *before* the terminal is built: once it exists it is in the
+    -- collection under its cmd-derived name, and where `vim.o.shell` is bare
+    -- ("zsh", no path) the new terminal would collide with itself and the
+    -- first shell would come out as zsh-1.
+    local function next_shell_name()
+      local base = vim.fn.fnamemodify(vim.o.shell, ":t")
+      if not ergoterm.get_by_name(base) then
+        return base
+      end
+      local n = 1
+      while ergoterm.get_by_name(base .. "-" .. n) do
+        n = n + 1
+      end
+      return base .. "-" .. n
+    end
+
     vim.api.nvim_create_user_command("TermNew", function(opts)
       local commandline = require("ergoterm.commandline")
       local parsed = commandline.parse(opts.args)
-      -- `:TermNew tags=foo` already answers the question, so build it now.
-      if parsed.tags and #parsed.tags > 0 then
-        return require("ergoterm.commands").new(opts.args)
+
+      -- Only a plain shell gets the shell name. An explicit `cmd=` or a
+      -- template's command means this terminal is something more specific
+      -- than "a shell", and ergoterm's cmd-derived name describes it better.
+      local function shell_name_for(template)
+        if parsed.cmd or (template and template.cmd) then
+          return nil
+        end
+        return next_shell_name()
       end
+
+      -- `name`, `tags` and `meta` are applied after construction rather than
+      -- through the argument string, which is split on spaces and would mangle
+      -- a multi-word tag. Only `cmd` has to be passed at build time.
+      local function finish(term, name, tag, template)
+        if not term then
+          return nil
+        end
+        local settings = {}
+        if name then
+          settings.name = name
+        end
+        if tag then
+          settings.tags = { tag }
+        end
+        if template and template.meta then
+          settings.meta = vim.tbl_extend("force", term.meta or {}, template.meta)
+        end
+        term:update(settings)
+        labels.save()
+        return term
+      end
+
+      -- `:TermNew tags=foo` already answers the question, so build it now.
+      -- commands.new has applied the tags; only the name is left to settle.
+      if parsed.tags and #parsed.tags > 0 then
+        local name = shell_name_for(nil)
+        return finish(require("ergoterm.commands").new(opts.args), name, nil, nil)
+      end
+
       relabel.pick_tag({
         header = "How do you want to tag this:",
         allow_create = true,
@@ -159,18 +218,11 @@ return {
           if template and not parsed.cmd then
             args = args .. ' cmd="' .. template.cmd .. '"'
           end
-          local term = require("ergoterm.commands").new(args)
+          local name = shell_name_for(template)
+          local term = finish(require("ergoterm.commands").new(args), name, tag, template)
           if not term then
             return
           end
-          -- Tag and meta go on afterwards rather than through the arg string,
-          -- which is split on spaces and would mangle a multi-word tag.
-          local settings = { tags = { tag } }
-          if template and template.meta then
-            settings.meta = vim.tbl_extend("force", term.meta or {}, template.meta)
-          end
-          term:update(settings)
-          labels.save()
           -- fzf-lua restores the pre-picker window after the action returns,
           -- which lands after commands.new focused us. Re-assert it.
           vim.schedule(function()

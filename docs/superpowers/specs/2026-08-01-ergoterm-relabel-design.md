@@ -176,6 +176,25 @@ applied through `term:update` rather than appended to the argument string,
 because the argument parser splits on spaces and a multi-word tag would be
 mangled; only `cmd`, whose value this code authors itself, is appended.
 
+### Naming plain shells
+
+ergoterm names an unnamed terminal after its `cmd`, so a shell inherits whatever
+`vim.o.shell` holds — usually an absolute path, leaving `/bin/zsh` in the picker.
+Plain shells are instead named after the shell itself: `zsh`, then `zsh-1`,
+`zsh-2`.
+
+ergoterm's own duplicate handling would nearly do this, but its suffixes start at
+`-2` (`zsh`, `zsh-2`, `zsh-3`), so the name is computed here. It has to be
+computed *before* the terminal is built: once it exists it sits in the collection
+under its cmd-derived name, and where `vim.o.shell` is bare (`zsh`, no path) the
+new terminal would collide with itself and the first shell would come out as
+`zsh-1`.
+
+Only a plain shell is renamed this way. An explicit `cmd=` or a template's
+command means the terminal is something more specific than "a shell", and
+ergoterm's cmd-derived name describes it better — `:TermNew cmd=htop` stays
+`htop`, and a claude-tagged terminal stays `claude --model sonnet`.
+
 **Ordering wrinkle.** fzf-lua restores the pre-picker window after the action
 returns, which lands after `commands.new` has focused the new terminal. This is
 the same teardown-ordering problem the file already documents for
