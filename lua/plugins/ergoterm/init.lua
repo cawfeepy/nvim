@@ -12,6 +12,7 @@ return {
   config = function()
     local ergoterm = require("ergoterm")
     local labels = require("plugins.ergoterm.labels")
+    local picker = require("plugins.ergoterm.picker")
     local relabel = require("plugins.ergoterm.relabel")
     local window = require("plugins.ergoterm.window")
 
@@ -263,7 +264,20 @@ return {
 
     map("n", "<leader>tl", function()
       open_picker(function()
-        return { terminals = claudes(), prompt = "Select Claude runner" }
+        return {
+          terminals = claudes(),
+          -- claudes() filters on meta.claude, not on the tag, so a runner
+          -- retagged to something else still appears here under a title
+          -- reading "tag:claude". Accepted deliberately: the tag: prefix keeps
+          -- this and <leader>tt reading as one scheme, and the mismatch only
+          -- shows up for a retagged runner. Don't "fix" this title into a lie
+          -- about the filter, or the filter into a lie about the runners.
+          picker = picker.titled("tag:claude"),
+          -- The title says what the list is, so the prompt has nothing left to
+          -- say. It still can't be omitted: select.lua:21 substitutes
+          -- "Please select a terminal" for a nil prompt.
+          prompt = "> ",
+        }
       end)
     end, { desc = "List Claude runners" })
 
@@ -271,7 +285,11 @@ return {
     -- auto_list, so a terminal that lost its tag is still reachable here.
     map("n", "<leader>tL", function()
       open_picker(function()
-        return { terminals = ergoterm.get_all(), prompt = "All terminals" }
+        return {
+          terminals = ergoterm.get_all(),
+          picker = picker.titled("all terminals"),
+          prompt = "> ",
+        }
       end)
     end, { desc = "List all terminals" })
 
@@ -351,7 +369,8 @@ return {
             open_picker(function()
               return {
                 terminals = ergoterm.filter_by_tag(tag),
-                prompt = "Terminals tagged " .. tag,
+                picker = picker.titled("tag:" .. tag),
+                prompt = "> ",
               }
             end)
           end)
