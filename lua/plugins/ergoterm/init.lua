@@ -13,6 +13,8 @@ return {
     local ergoterm = require("ergoterm")
     local pane = require("plugins.ergoterm.pane")
     local picker = require("plugins.ergoterm.picker")
+    local float = require("plugins.ergoterm.float")
+    local naming = require("plugins.ergoterm.naming")
     local relabel = require("plugins.ergoterm.relabel")
     local state = require("plugins.ergoterm.state")
     local templates = require("plugins.ergoterm.templates")
@@ -111,41 +113,20 @@ return {
     -- The plugin's `on_create` setting would be the obvious hook, but it is
     -- listed in the allowed settings and never called from anywhere -- and it
     -- would fire too late regardless, since the tag now decides the command.
-    -- ergoterm names an unnamed terminal after its `cmd`, which for a plain
-    -- shell is whatever `vim.o.shell` holds -- usually an absolute path, so
-    -- the picker ends up listing "/bin/zsh". Name shells after the shell
-    -- itself: zsh, then zsh-1, zsh-2.
-    --
-    -- ergoterm's own duplicate handling would do this, but its suffixes start
-    -- at -2 (zsh, zsh-2, zsh-3), so the name is computed here instead. It must
-    -- be computed *before* the terminal is built: once it exists it is in the
-    -- collection under its cmd-derived name, and where `vim.o.shell` is bare
-    -- ("zsh", no path) the new terminal would collide with itself and the
-    -- first shell would come out as zsh-1.
-    local function next_shell_name()
-      local base = vim.fn.fnamemodify(vim.o.shell, ":t")
-      if not ergoterm.get_by_name(base) then
-        return base
-      end
-      local n = 1
-      while ergoterm.get_by_name(base .. "-" .. n) do
-        n = n + 1
-      end
-      return base .. "-" .. n
-    end
 
     vim.api.nvim_create_user_command("TermNew", function(opts)
       local commandline = require("ergoterm.commandline")
       local parsed = commandline.parse(opts.args)
 
-      -- Only a plain shell gets the shell name. An explicit `cmd=` or a
-      -- template's command means this terminal is something more specific
-      -- than "a shell", and ergoterm's cmd-derived name describes it better.
-      local function shell_name_for(template)
-        if parsed.cmd or (template and template.cmd) then
+      -- An explicit `cmd=` means the user named the thing themselves; let
+      -- ergoterm name it after that command rather than numbering it as a
+      -- shell. A template's command does not count -- a runner still gets
+      -- its numbered claude-{N}.
+      local function name_for(template)
+        if parsed.cmd then
           return nil
         end
-        return next_shell_name()
+        return naming.next_for(template)
       end
 
       -- `name`, `tags` and `meta` are applied after construction rather than
@@ -176,6 +157,36 @@ return {
         return term
       end
 
+      -- Everything the three choices have in common: let the tag's template
+      -- supply the command, settle the name, build, label, save, focus.
+      --
+      -- `name = nil` means "compute the default for this tag"; choice 3
+      -- passes the name the user typed.
+      local function build(tag, name)
+        local template = templates.get(tag)
+        local args = opts.args
+        -- An explicit `cmd=` always wins; a template only fills the gap.
+        -- Appending is safe because the value is ours, not user input --
+        -- a tag with a space in it would otherwise break arg parsing.
+        if template and not parsed.cmd then
+          args = args .. ' cmd="' .. template.cmd .. '"'
+        end
+        local term = finish(
+          require("ergoterm.commands").new(args),
+          name or name_for(template),
+          tag,
+          template
+        )
+        if not term then
+          return
+        end
+        -- fzf-lua restores the pre-picker window after the action returns,
+        -- which lands after commands.new focused us. Re-assert it.
+        vim.schedule(function()
+          term:focus()
+        end)
+      end
+
       -- `:TermNew tags=foo` already answers the question, so build it now.
       -- commands.new has applied the tags; only the name is left to settle.
       --
@@ -185,33 +196,57 @@ return {
       -- `meta.template`. It saves and restores as that same plain shell.
       -- Pre-existing behavior, not a regression from this branch; left as is.
       if parsed.tags and #parsed.tags > 0 then
-        local name = shell_name_for(nil)
-        return finish(require("ergoterm.commands").new(opts.args), name, nil, nil)
+        return finish(require("ergoterm.commands").new(opts.args), name_for(nil), nil, nil)
       end
 
-      relabel.pick_tag({
-        header = "How do you want to tag this:",
-        allow_create = true,
-        -- No on_cancel: nothing has been created yet, so backing out simply
-        -- leaves no terminal behind.
-        on_choose = function(tag)
-          local template = templates.get(tag)
-          local args = opts.args
-          -- An explicit `cmd=` always wins; a template only fills the gap.
-          -- Appending is safe because the value is ours, not user input --
-          -- a tag with a space in it would otherwise break arg parsing.
-          if template and not parsed.cmd then
-            args = args .. ' cmd="' .. template.cmd .. '"'
+      -- The three ways a terminal actually gets made. Rows 1 and 2 are
+      -- shortcuts: they answer the tag question and the name question in one
+      -- keystroke. Row 3 is the general path -- and because the tag decides
+      -- the command there too, choosing "claude" from it yields a real
+      -- runner, not a shell wearing the label.
+      --
+      -- No on_cancel anywhere in this flow: nothing is built until the last
+      -- step, so backing out of any prompt simply leaves no terminal behind.
+      float.choose({
+        header = "How do you want to create this terminal:",
+        items = {
+          { label = "claude runner", value = "claude" },
+          { label = "zsh (tag: term)", value = "term" },
+          { label = "zsh (choose a tag)", value = "ask" },
+        },
+        on_choose = function(choice)
+          if choice ~= "ask" then
+            return build(choice, nil)
           end
-          local name = shell_name_for(template)
-          local term = finish(require("ergoterm.commands").new(args), name, tag, template)
-          if not term then
-            return
-          end
-          -- fzf-lua restores the pre-picker window after the action returns,
-          -- which lands after commands.new focused us. Re-assert it.
+          -- Schedule so the choice float is torn down before the tag float
+          -- opens; stacking two fzf-lua windows in one tick misbehaves.
           vim.schedule(function()
-            term:focus()
+            relabel.pick_tag({
+              header = "Tag for this terminal:",
+              allow_create = true,
+              create_first = true,
+              cancel_on_empty_tag = true,
+              on_choose = function(tag)
+                -- Scheduled for the same reason _create_tag schedules its
+                -- own prompt: this runs from an fzf action, and opening a
+                -- vim.ui.input before that float has torn down misbehaves.
+                vim.schedule(function()
+                  relabel.prompt({
+                    prompt = "Terminal name: ",
+                    default = naming.next_for(templates.get(tag)),
+                  }, function(input)
+                    local name = input and vim.trim(input)
+                    -- Blank is indistinguishable from a dismissal through
+                    -- vim.ui.input, so both abort rather than one falling
+                    -- back to the default.
+                    if name == nil or name == "" then
+                      return
+                    end
+                    build(tag, name)
+                  end)
+                end)
+              end,
+            })
           end)
         end,
       })
@@ -253,6 +288,9 @@ return {
       local template = templates.get("claude")
       local settings = vim.deepcopy(template.settings)
       settings.cmd = template.cmd
+      -- Numbered like every other runner, so one born from this toggle and
+      -- one born from the picker are named the same way.
+      settings.name = naming.next_for(template)
       -- Through the Terminal class, not ergoterm.new: `M:new` is a method, so
       -- a dot call binds settings to self and passes nil args, quietly
       -- building an anonymous default shell instead of the Claude runner.
