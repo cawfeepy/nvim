@@ -68,4 +68,102 @@ t.test("records drops entries with no command", function()
   t.eq(records[1].cmd, "real")
 end)
 
+t.test("record_of captures the five persisted fields", function()
+  local term = {
+    cmd = "claude --model opus",
+    name = "claude (opus)",
+    tags = { "claude" },
+    dir = "git_dir",
+    meta = { claude = true, template = "claude", add_file = function() end },
+    id = 3,
+    layout = "right",
+  }
+  t.eq(state.record_of(term), {
+    cmd = "claude --model opus",
+    name = "claude (opus)",
+    tags = { "claude" },
+    template = "claude",
+    dir = "git_dir",
+  })
+end)
+
+t.test("record_of tolerates a terminal with no meta and no tags", function()
+  t.eq(state.record_of({ cmd = "/bin/zsh", name = "zsh" }), {
+    cmd = "/bin/zsh",
+    name = "zsh",
+    tags = {},
+    template = nil,
+    dir = nil,
+  })
+end)
+
+t.test("settings_for rebuilds meta from the template", function()
+  local settings = state.settings_for({
+    cmd = "claude --model opus",
+    name = "claude (opus)",
+    tags = { "claude" },
+    template = "claude",
+  })
+  t.eq(settings.cmd, "claude --model opus", "the record's command beats the template's")
+  t.eq(settings.name, "claude (opus)")
+  t.eq(settings.meta.claude, true)
+  t.eq(settings.meta.template, "claude")
+  t.eq(settings.sticky, true, "template settings come through")
+  t.eq(settings.meta.add_file("x"), "@x")
+end)
+
+t.test("settings_for keeps a retagged runner a runner", function()
+  local settings = state.settings_for({
+    cmd = "claude --model sonnet",
+    name = "notes",
+    tags = { "notes" },
+    template = "claude",
+  })
+  t.eq(settings.tags, { "notes" }, "the saved tag wins over the template's")
+  t.eq(settings.meta.claude, true, "but it is still a runner")
+end)
+
+t.test("settings_for does not mutate the template", function()
+  local templates = require("plugins.ergoterm.templates")
+  state.settings_for({ cmd = "x", name = "x", tags = { "mine" }, template = "claude" })
+  t.eq(templates.get("claude").settings.tags, { "claude" })
+end)
+
+t.test("settings_for handles a missing or unknown template", function()
+  local shell = state.settings_for({ cmd = "/bin/zsh", name = "zsh", tags = { "shell" } })
+  t.eq(shell.cmd, "/bin/zsh")
+  t.eq(shell.tags, { "shell" })
+  t.eq(shell.meta, nil)
+  local orphan = state.settings_for({ cmd = "/bin/zsh", name = "zsh", template = "gone" })
+  t.eq(orphan.cmd, "/bin/zsh", "an unknown template still yields a usable shell")
+end)
+
+t.test("replace touches only its own project", function()
+  local before = { ["/a"] = { { cmd = "one" } }, ["/b"] = { { cmd = "two" } } }
+  local after = state.replace(before, "/a", { { cmd = "new" } })
+  t.eq(after["/a"], { { cmd = "new" } })
+  t.eq(after["/b"], { { cmd = "two" } }, "another project's records must survive")
+  t.eq(before["/a"], { { cmd = "one" } }, "replace must not mutate its argument")
+end)
+
+t.test("replace adds a project that was not there", function()
+  t.eq(state.replace({}, "/a", { { cmd = "one" } }), { ["/a"] = { { cmd = "one" } } })
+end)
+
+t.test("prune drops projects whose directory is gone", function()
+  local before = { ["/live"] = { { cmd = "one" } }, ["/dead"] = { { cmd = "two" } } }
+  local after = state.prune(before, function(dir)
+    return dir == "/live"
+  end)
+  t.eq(after, { ["/live"] = { { cmd = "one" } } })
+end)
+
+t.test("prune defaults to the real filesystem", function()
+  local pruned = state.prune({
+    [vim.fn.resolve(root)] = { { cmd = "one" } },
+    [root .. "/definitely-not-here"] = { { cmd = "two" } },
+  })
+  t.eq(pruned, { [vim.fn.resolve(root)] = { { cmd = "one" } } })
+end)
+
 t.finish()

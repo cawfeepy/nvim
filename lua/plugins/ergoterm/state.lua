@@ -57,4 +57,72 @@ function M.records(state, key)
   return records
 end
 
+--- What gets written for one terminal.
+---
+--- Five fields, and no more. `cmd` and `dir` are immutable after construction,
+--- so they have to be saved to be reproducible. `name` and `tags` are the point
+--- of the exercise. `template` names the recipe that built it -- kept apart
+--- from `tags` so that retagging a runner cannot change what it *is*.
+---
+--- Everything else (layout, stickiness, watch_files) is deliberately left to
+--- the template and to `terminal_defaults`, so editing those reaches terminals
+--- created before the edit.
+function M.record_of(term)
+  return {
+    cmd = term.cmd,
+    name = term.name,
+    tags = term.tags or {},
+    template = term.meta and term.meta.template or nil,
+    dir = term.dir,
+  }
+end
+
+--- Settings to hand `Terminal:new` for a saved record.
+---
+--- The template goes underneath and the record on top: a terminal built from
+--- the `claude` template but carrying `claude --model opus` comes back as opus
+--- while still getting `meta.claude`. An unknown template degrades to a plain
+--- terminal with the saved command -- losing `meta` is a smaller failure than
+--- dropping the terminal.
+---
+--- The template's settings are deep-copied because they are module state shared
+--- by every terminal built from it. `vim.deepcopy` carries functions across by
+--- reference, so `meta.add_file` survives.
+function M.settings_for(record, templates)
+  templates = templates or require("plugins.ergoterm.templates")
+  local template = templates.get(record.template)
+  local settings = vim.deepcopy(template and template.settings or {})
+  settings.cmd = record.cmd
+  settings.name = record.name
+  settings.tags = record.tags or settings.tags or {}
+  settings.dir = record.dir
+  return settings
+end
+
+--- A copy of `state` with one project's records swapped out.
+---
+--- A copy, not an edit in place: save reads the file fresh every time, and two
+--- nvim sessions in different projects must not overwrite each other's keys.
+function M.replace(state, key, records)
+  local out = vim.deepcopy(state)
+  out[key] = records
+  return out
+end
+
+--- Drop projects whose directory no longer exists. They will never be opened
+--- again, so their records are dead weight.
+function M.prune(state, exists)
+  exists = exists
+    or function(dir)
+      return vim.fn.isdirectory(dir) == 1
+    end
+  local out = {}
+  for key, records in pairs(state) do
+    if type(key) == "string" and exists(key) then
+      out[key] = records
+    end
+  end
+  return out
+end
+
 return M
