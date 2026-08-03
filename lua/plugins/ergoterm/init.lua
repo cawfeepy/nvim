@@ -171,12 +171,12 @@ return {
         if template and not parsed.cmd then
           args = args .. ' cmd="' .. template.cmd .. '"'
         end
-        local term = finish(
-          require("ergoterm.commands").new(args),
-          name or name_for(template),
-          tag,
-          template
-        )
+        -- Resolved before the terminal is built, not as a sibling argument to
+        -- commands.new: construction registers the terminal in the collection,
+        -- and naming.next_for scans that collection. Argument evaluation order
+        -- would otherwise let the new terminal be counted against itself.
+        local resolved = name or name_for(template)
+        local term = finish(require("ergoterm.commands").new(args), resolved, tag, template)
         if not term then
           return
         end
@@ -196,7 +196,8 @@ return {
       -- `meta.template`. It saves and restores as that same plain shell.
       -- Pre-existing behavior, not a regression from this branch; left as is.
       if parsed.tags and #parsed.tags > 0 then
-        return finish(require("ergoterm.commands").new(opts.args), name_for(nil), nil, nil)
+        local resolved = name_for(nil)
+        return finish(require("ergoterm.commands").new(opts.args), resolved, nil, nil)
       end
 
       -- The three ways a terminal actually gets made. Rows 1 and 2 are
@@ -227,9 +228,9 @@ return {
               create_first = true,
               cancel_on_empty_tag = true,
               on_choose = function(tag)
-                -- Scheduled for the same reason _create_tag schedules its
-                -- own prompt: this runs from an fzf action, and opening a
-                -- vim.ui.input before that float has torn down misbehaves.
+                -- Scheduled to ensure the preceding float (tag picker or create
+                -- dialog) has torn down before opening vim.ui.input; stacking
+                -- ui windows in one tick misbehaves.
                 vim.schedule(function()
                   relabel.prompt({
                     prompt = "Terminal name: ",
