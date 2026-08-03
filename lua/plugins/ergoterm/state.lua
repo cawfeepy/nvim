@@ -190,7 +190,16 @@ function M.restore()
   restored = true
   local ergoterm = require("ergoterm")
   for _, record in ipairs(M.records(M.read(), M.project_key())) do
-    ergoterm.new(M.settings_for(record))
+    -- Best-effort per record: one unusable row must not cost the project the
+    -- rest of its terminals, and must never take the config down with it.
+    -- The guard above is already set, so there is no retry this session.
+    --
+    -- The closure matters: pcall(ergoterm.new, M.settings_for(record)) would
+    -- evaluate settings_for outside the protected call, so an error there
+    -- would still escape.
+    pcall(function()
+      ergoterm.new(M.settings_for(record))
+    end)
   end
 end
 
