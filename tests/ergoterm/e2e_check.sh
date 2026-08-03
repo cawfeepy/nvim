@@ -1,11 +1,13 @@
 #!/usr/bin/env bash
-# End-to-end verification for lua/plugins/ergoterm/state.lua's save()/restore().
+# End-to-end verification for lua/plugins/ergoterm/state.lua's save()/restore()
+# and lua/plugins/ergoterm/naming.lua's next_for() against the live collection.
 #
-# These are the only two functions in the ergoterm-state branch that touch the
-# live plugin, so tests/ergoterm/*_spec.lua (headless --clean) cannot reach
-# them. This script drives a FULL headless nvim -- real config, real
-# ergoterm.nvim, real state.lua -- against real temporary git repos, with no
-# keystrokes.
+# These functions all touch the live plugin, so tests/ergoterm/*_spec.lua
+# (headless --clean) cannot reach them -- naming_spec.lua's coverage of
+# next_name() is against a hand-supplied list, not the real ergoterm
+# collection. This script drives a FULL headless nvim -- real config, real
+# ergoterm.nvim, real state.lua, real naming.lua -- against real temporary git
+# repos, with no keystrokes.
 #
 # Safety: the real state file is ~/.local/state/nvim/ergoterm-state.json and
 # holds the user's actual terminals. This script NEVER writes to it. Every
@@ -344,7 +346,114 @@ LUA
   [ "$countFresh" = "0" ] && pass "a fresh nvim session does not bring the deleted terminal back" || fail "deleted terminal came back in a fresh session (count=$countFresh): $outFresh"
 }
 
-echo "== Scenario 8: real state file untouched"
+echo "== Scenario 8: naming numbers claude runners sequentially, and refills a freed gap"
+{
+  STATE="$BASE/state-naming-seq.json"
+  DIR="$BASE/naming-seq"
+  mkdir -p "$DIR" && (cd "$DIR" && git init -q)
+
+  cat >"$BASE/naming-seq.lua" <<'LUA'
+local ergoterm = require("ergoterm")
+local state = require("plugins.ergoterm.state")
+local naming = require("plugins.ergoterm.naming")
+local templates = require("plugins.ergoterm.templates")
+local template = templates.get("claude")
+
+-- next_for() has to be called *before* each construction (per its own
+-- contract) or the terminal being built would already be in the collection
+-- and would collide with itself.
+local function build_claude()
+  local name = naming.next_for(template)
+  local settings = state.settings_for({ cmd = "claude --model sonnet", template = "claude", tags = { "claude" }, name = name })
+  return ergoterm.Terminal:new(settings)
+end
+
+local term1 = build_claude()
+local term2 = build_claude()
+print("NAME1=" .. term1.name .. " NAME2=" .. term2.name)
+
+term1:cleanup({ force = true })
+print("REFILL=" .. naming.next_for(template))
+LUA
+  outSeq=$(run_nvim "$DIR" "$STATE" "$BASE/naming-seq.lua")
+  name1=$(field "$outSeq" NAME1)
+  name2=$(field "$outSeq" NAME2)
+  refill=$(field "$outSeq" REFILL)
+
+  [ "$name1" = "claude-1" ] && pass "first claude runner against the live collection is named claude-1" || fail "first claude runner named '$name1', expected claude-1: $outSeq"
+  [ "$name2" = "claude-2" ] && pass "second claude runner against the live collection is named claude-2" || fail "second claude runner named '$name2', expected claude-2: $outSeq"
+  [ "$refill" = "claude-1" ] && pass "deleting claude-1 and asking again refills the gap (claude-1), not claude-3" || fail "next_for after deleting claude-1 returned '$refill', expected claude-1 (the freed gap): $outSeq"
+}
+
+echo "== Scenario 9: naming bases do not interfere across templates"
+{
+  STATE="$BASE/state-naming-base.json"
+  DIR="$BASE/naming-base"
+  mkdir -p "$DIR" && (cd "$DIR" && git init -q)
+
+  cat >"$BASE/naming-base.lua" <<'LUA'
+local ergoterm = require("ergoterm")
+local state = require("plugins.ergoterm.state")
+local naming = require("plugins.ergoterm.naming")
+local templates = require("plugins.ergoterm.templates")
+
+-- A project holding only claude runners: if next_for(nil) (a plain shell,
+-- no template) were counting names across bases instead of within one, this
+-- would come back claude-2 instead of <shell>-1.
+local settings = state.settings_for({ cmd = "claude --model sonnet", template = "claude", tags = { "claude" }, name = naming.next_for(templates.get("claude")) })
+ergoterm.Terminal:new(settings)
+
+local shell_base = vim.fn.fnamemodify(vim.o.shell, ":t")
+print("SHELL_BASE=" .. shell_base)
+print("NEXT_SHELL_NAME=" .. naming.next_for(nil))
+LUA
+  outBase=$(run_nvim "$DIR" "$STATE" "$BASE/naming-base.lua")
+  shellBase=$(field "$outBase" SHELL_BASE)
+  nextShellName=$(field "$outBase" NEXT_SHELL_NAME)
+
+  [ "$shellBase" != "claude" ] && pass "the configured shell's basename ('$shellBase') differs from the claude base, so this scenario actually exercises two bases" || fail "the configured shell's basename is 'claude', which would make this scenario meaningless: $outBase"
+  [ "$nextShellName" = "${shellBase}-1" ] && pass "next_for(nil) in a claude-only project returns ${shellBase}-1, unaffected by the claude sequence" || fail "next_for(nil) returned '$nextShellName', expected ${shellBase}-1: $outBase"
+}
+
+echo "== Scenario 10: a saved name survives restore un-renumbered"
+{
+  STATE="$BASE/state-naming-restore.json"
+  DIR="$BASE/naming-restore"
+  mkdir -p "$DIR" && (cd "$DIR" && git init -q)
+
+  cat >"$BASE/naming-restore-create.lua" <<'LUA'
+local state = require("plugins.ergoterm.state")
+local ergoterm = require("ergoterm")
+-- Named directly, bypassing naming.next_for entirely -- restore() must play
+-- this back as-is rather than renumbering it through the naming module.
+local settings = state.settings_for({ cmd = "echo mine-marker", name = "mine", tags = {} })
+local term = ergoterm.Terminal:new(settings)
+state.save()
+print("CREATED_NAME=" .. term.name)
+LUA
+  outCreate=$(run_nvim "$DIR" "$STATE" "$BASE/naming-restore-create.lua")
+  createdName=$(field "$outCreate" CREATED_NAME)
+  [ "$createdName" = "mine" ] && pass "seed terminal for the restore check is built and named 'mine'" || fail "seed terminal for restore check named '$createdName', expected mine: $outCreate"
+
+  cat >"$BASE/naming-restore-check.lua" <<'LUA'
+local ergoterm = require("ergoterm")
+-- state.restore() already ran (VeryLazy, before this -c body) via the real
+-- config's init.lua.
+local terms = ergoterm.get_all()
+print("COUNT=" .. #terms)
+for _, t in ipairs(terms) do
+  print("RESTORED_NAME=" .. tostring(t.name))
+end
+LUA
+  outRestore=$(run_nvim "$DIR" "$STATE" "$BASE/naming-restore-check.lua")
+  restoreCount=$(field "$outRestore" COUNT)
+  restoredName=$(field "$outRestore" RESTORED_NAME)
+
+  [ "$restoreCount" = "1" ] && pass "restore brings back exactly one terminal" || fail "expected 1 restored terminal, got $restoreCount: $outRestore"
+  [ "$restoredName" = "mine" ] && pass "the restored terminal keeps its saved name 'mine' rather than being renumbered" || fail "restored terminal's name is '$restoredName', expected the saved name 'mine' -- naming must not touch a restored record's name: $outRestore"
+}
+
+echo "== Scenario 11: real state file untouched"
 {
   if [ "$REAL_STATE_EXISTED_BEFORE" = "1" ]; then
     if [ -f "$REAL_STATE_FILE" ]; then
