@@ -96,69 +96,73 @@ function M.remove(term, opts)
   end)
 end
 
+--- Marks the row that invents a new tag. A table, so it can never collide
+--- with a tag name.
+M.CREATE = {}
+
 --- Floating list of the tags in use, with an optional row for inventing one.
 ---
---- Three fzf-lua details this depends on, all in its core.lua:
----
---- * A real abort never reaches us -- `fn_selected` is skipped outright when
----   fzf exits without a selection (core.lua:280). fzf-lua installs its own
----   `dummy_abort` on esc/ctrl-c/ctrl-q only when the caller hasn't claimed
----   those keys (core.lua:326), so claiming them here is what turns a
----   dismissal into a callback we can act on.
---- * `opts.header` is read only as a flag telling fzf-lua to skip building
----   its own actions header (core.lua:798); it is never displayed. The text
----   has to go through `fzf_opts`, and `header = false` is what stops
----   set_header overwriting it.
---- * `fzf_opts` values are shell-escaped by fzf-lua, so pass raw strings.
+--- `opts.create_first` puts that row at the top and labels it "Create tag",
+--- for a flow where inventing a tag is the expected move rather than the
+--- fallback. `opts.cancel_on_empty_tag` makes backing out of the new-tag
+--- prompt cancel the whole interaction. Both default off, so retag and
+--- browse are unaffected.
 function M.pick_tag(opts)
-  local rows, tag_of = {}, {}
-  for i, entry in ipairs(M.tag_list()) do
-    local row = string.format("%d. %s (%d)", i, entry.tag, entry.count)
-    rows[#rows + 1] = row
-    tag_of[row] = entry.tag
-  end
-  local create_row
-  if opts.allow_create then
-    create_row = string.format("%d. choose your tag", #rows + 1)
-    rows[#rows + 1] = create_row
-  end
-
-  local function cancel()
-    cancelled(opts)
-  end
-
-  require("fzf-lua").fzf_exec(rows, {
-    prompt = "> ",
-    header = false,
-    fzf_opts = { ["--header"] = opts.header },
-    winopts = { height = 0.35, width = 0.45, row = 0.4 },
-    actions = {
-      ["enter"] = function(selected)
-        local row = selected and selected[1]
-        if not row then
-          return cancel()
-        end
-        if create_row and row == create_row then
-          return M._create_tag(opts)
-        end
-        opts.on_choose(tag_of[row])
-      end,
-      ["esc"] = cancel,
-      ["ctrl-c"] = cancel,
-    },
+  require("plugins.ergoterm.float").choose({
+    header = opts.header,
+    items = M._tag_items(opts),
+    on_cancel = function()
+      cancelled(opts)
+    end,
+    on_choose = function(value)
+      if value == M.CREATE then
+        return M._create_tag(opts)
+      end
+      opts.on_choose(value)
+    end,
   })
+end
+
+--- The items behind the tag float: one per tag in use, plus the create row
+--- when allowed.
+---
+--- `terms` is injectable so the ordering can be checked without ergoterm.
+---@private
+function M._tag_items(opts, terms)
+  local items = {}
+  for _, entry in ipairs(M.tag_list(terms)) do
+    items[#items + 1] = {
+      label = string.format("%s (%d)", entry.tag, entry.count),
+      value = entry.tag,
+    }
+  end
+  if opts.allow_create then
+    local create = {
+      label = opts.create_first and "Create tag" or "choose your tag",
+      value = M.CREATE,
+    }
+    table.insert(items, opts.create_first and 1 or #items + 1, create)
+  end
+  return items
 end
 
 --- Text prompt for a tag that doesn't exist yet. Dismissing or submitting
 --- empty reopens the list rather than cancelling the whole interaction --
 --- the user asked to pick a tag, and changing their mind about *inventing*
 --- one shouldn't throw that away.
+---
+--- Unless `opts.cancel_on_empty_tag` is set: when the tag is being chosen as
+--- part of creating a terminal, backing out of the tag means backing out of
+--- the terminal.
 ---@private
 function M._create_tag(opts)
   vim.schedule(function()
     M.prompt({ prompt = "New tag: " }, function(input)
       local tag = input and vim.trim(input)
       if tag == nil or tag == "" then
+        if opts.cancel_on_empty_tag then
+          return cancelled(opts)
+        end
         return vim.schedule(function()
           M.pick_tag(opts)
         end)
