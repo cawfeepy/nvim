@@ -247,7 +247,10 @@ return {
       local template = templates.get("claude")
       local settings = vim.deepcopy(template.settings)
       settings.cmd = template.cmd
-      local term = ergoterm.new(settings)
+      -- Through the Terminal class, not ergoterm.new: `M:new` is a method, so
+      -- a dot call binds settings to self and passes nil args, quietly
+      -- building an anonymous default shell instead of the Claude runner.
+      local term = ergoterm.Terminal:new(settings)
       state.save()
       return term
     end

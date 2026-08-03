@@ -198,7 +198,10 @@ function M.restore()
     -- evaluate settings_for outside the protected call, so an error there
     -- would still escape.
     pcall(function()
-      ergoterm.new(M.settings_for(record))
+      -- Through the Terminal class, not ergoterm.new: `M:new` is a method, so
+      -- a dot call binds settings to self and passes nil args, quietly
+      -- rebuilding every record as an anonymous default shell.
+      ergoterm.Terminal:new(M.settings_for(record))
     end)
   end
 end
