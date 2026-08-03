@@ -166,4 +166,32 @@ t.test("prune defaults to the real filesystem", function()
   t.eq(pruned, { [vim.fn.resolve(root)] = { { cmd = "one" } } })
 end)
 
+t.test("write then read round-trips through the file", function()
+  local original = state.path
+  state.path = root .. "/state.json"
+  local written = { ["/a"] = { { cmd = "one", name = "one", tags = {} } } }
+  state.write(written)
+  t.eq(state.read(), written)
+  state.path = original
+end)
+
+t.test("read returns nothing when the file is missing", function()
+  local original = state.path
+  state.path = root .. "/never-written.json"
+  t.eq(state.read(), {})
+  state.path = original
+end)
+
+t.test("read returns nothing when the file is corrupt", function()
+  local original = state.path
+  state.path = root .. "/corrupt.json"
+  vim.fn.writefile({ "{not json" }, state.path)
+  t.eq(state.read(), {})
+  state.path = original
+end)
+
+-- Last, because everything above reads from it. Not a test; the spec file owns
+-- the directory it created.
+vim.fn.delete(root, "rf")
+
 t.finish()

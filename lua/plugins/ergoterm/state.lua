@@ -125,4 +125,73 @@ function M.prune(state, exists)
   return out
 end
 
+function M.read()
+  if vim.fn.filereadable(M.path) == 0 then
+    return {}
+  end
+  local ok, lines = pcall(vim.fn.readfile, M.path)
+  if not ok then
+    return {}
+  end
+  return M.decode(table.concat(lines or {}, "\n"))
+end
+
+--- A failed write is swallowed rather than blocking `:q`.
+function M.write(state)
+  local ok, encoded = pcall(vim.json.encode, state)
+  if ok then
+    pcall(vim.fn.writefile, { encoded }, M.path)
+  end
+end
+
+--- Terminals in a stable order. `get_all()` is `pairs()` over a table that
+--- grows holes as terminals are deleted, so its order is not defined; sorting
+--- by id keeps the saved list -- and hence the restored list -- from
+--- reshuffling itself between sessions.
+---@private
+local function terminals_by_id()
+  local terms = require("ergoterm").get_all()
+  table.sort(terms, function(a, b)
+    return a.id < b.id
+  end)
+  return terms
+end
+
+--- Write this project's terminals through.
+---
+--- Read-modify-write, never a blind overwrite: another nvim session in another
+--- project owns its own key in the same file. Two sessions in the *same*
+--- project are last-writer-wins, which is what the old labels file gave too.
+---
+--- Called on every mutation rather than only at exit, because VimLeavePre never
+--- runs for a crash or a SIGKILL.
+function M.save()
+  local records = {}
+  for _, term in ipairs(terminals_by_id()) do
+    records[#records + 1] = M.record_of(term)
+  end
+  M.write(M.prune(M.replace(M.read(), M.project_key(), records)))
+end
+
+--- Rebuild this project's terminals.
+---
+--- `Terminal:new` registers a terminal without starting it, so this spawns no
+--- processes and creates no buffers -- the job starts when something first
+--- toggles, picks, or sends to the terminal.
+---
+--- Guarded because `Terminal:new` uniquifies names by appending `-2`: a second
+--- run would not error, it would quietly produce `claude (opus)-2` and a
+--- duplicate row in every picker.
+local restored = false
+function M.restore()
+  if restored then
+    return
+  end
+  restored = true
+  local ergoterm = require("ergoterm")
+  for _, record in ipairs(M.records(M.read(), M.project_key())) do
+    ergoterm.new(M.settings_for(record))
+  end
+end
+
 return M
