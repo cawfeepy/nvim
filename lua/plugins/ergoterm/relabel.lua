@@ -57,7 +57,7 @@ function M.rename(term, opts)
         term:update({ name = input })
         -- Write through immediately rather than relying solely on
         -- VimLeavePre, which a crash or SIGKILL never reaches.
-        require("plugins.ergoterm.labels").save()
+        require("plugins.ergoterm.state").save()
         if opts and opts.on_done then
           opts.on_done(term, input)
         end
@@ -153,7 +153,7 @@ function M.retag(term, opts)
       on_cancel = opts.on_cancel,
       on_choose = function(tag)
         term:update({ tags = { tag } })
-        require("plugins.ergoterm.labels").save()
+        require("plugins.ergoterm.state").save()
         if opts.on_choose then
           opts.on_choose(term, tag)
         end

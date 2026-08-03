@@ -11,10 +11,11 @@ return {
   dependencies = { "ibhagwan/fzf-lua" },
   config = function()
     local ergoterm = require("ergoterm")
-    local labels = require("plugins.ergoterm.labels")
     local pane = require("plugins.ergoterm.pane")
     local picker = require("plugins.ergoterm.picker")
     local relabel = require("plugins.ergoterm.relabel")
+    local state = require("plugins.ergoterm.state")
+    local templates = require("plugins.ergoterm.templates")
     local window = require("plugins.ergoterm.window")
 
     -- ergoterm hands picker actions only the terminal, not a handle on the
@@ -84,62 +85,14 @@ return {
       },
     })
 
-    -- Shared settings for every Claude runner. `tags` here is only the
-    -- initial label; `meta.claude` is what claudes() actually filters on.
-    local claude_runners = ergoterm.with_defaults({
-      layout = "right",
-      tags = { "claude" },
-      auto_list = false, -- hide from the default :TermSelect list
-      bang_target = false, -- exclude from `!` commands
-      sticky = true, -- keep ready to restart after closing
-      watch_files = true, -- reload buffers when Claude edits files
-      -- Reuse the right-hand pane instead of stacking a new split per runner.
-      -- Closes the sibling occupying the same layout; its job keeps running.
-      exclusive_layout = true,
-      -- The focus-mode settings and the window/normal-mode keymaps come from
-      -- terminal_defaults above -- shared with plain :TermNew shells.
-      meta = {
-        claude = true,
-        add_file = function(file)
-          return "@" .. file
-        end,
-      },
-    })
-
-    -- Add runners here as needed: vary `cmd` for flags, or `cwd` to pin one
-    -- to a subproject. Every instance inherits the tag automatically.
-    local sonnet = claude_runners:new({
-      cmd = "claude --model sonnet",
-      name = "claude (sonnet)",
-    })
-
-    claude_runners:new({
-      cmd = "claude --model opus",
-      name = "claude (opus)",
-    })
-
-    -- Replay saved names/tags over the declarations above. Runs synchronously
-    -- here, before any picker can be opened, so the first list is already
-    -- correct. Runners created later at runtime aren't covered -- they have no
-    -- declaration to restore onto.
-    labels.restore()
-
-    -- A tag is a template as well as a label: some tags imply what the
-    -- terminal should be running. Anything without an entry here is a plain
-    -- shell, which is ergoterm's own default when no `cmd` is given.
+    -- Rebuild whatever this project had last time: names, tags, and the command
+    -- each terminal would run. Synchronous here, before any keymap can fire, so
+    -- the first picker list is already correct.
     --
-    -- `cmd` has to be supplied at construction -- it is deliberately absent
-    -- from ergoterm's updatable settings, and the labels file keys on it
-    -- precisely because it can't change afterwards.
-    local tag_templates = {
-      claude = {
-        cmd = "claude --model sonnet",
-        -- Makes it a real runner rather than a shell that happens to run
-        -- claude: claudes() filters on this, so <leader>tl lists it and the
-        -- <leader>tf/<leader>ts send maps will target it.
-        meta = { claude = true },
-      },
-    }
+    -- Nothing is declared unconditionally any more. A project you have never
+    -- opened starts with no terminals at all, and <leader>tc below builds one
+    -- on demand.
+    state.restore()
 
     -- ergoterm registers :TermNew during setup() as a thin wrapper over
     -- commands.new. Re-register it to ask for a tag *before* building
@@ -189,22 +142,28 @@ return {
       -- `name`, `tags` and `meta` are applied after construction rather than
       -- through the argument string, which is split on spaces and would mangle
       -- a multi-word tag. Only `cmd` has to be passed at build time.
+      --
+      -- The template's full settings are applied, not just its meta: a runner
+      -- created here has to come out identical to the same runner rebuilt by
+      -- state.restore(), or it would quietly lose sticky/watch_files until the
+      -- next restart. `template.settings` holds nothing immutable, so it is
+      -- safe to pass to update().
       local function finish(term, name, tag, template)
         if not term then
           return nil
         end
-        local settings = {}
+        local settings = vim.deepcopy(template and template.settings or {})
         if name then
           settings.name = name
         end
         if tag then
           settings.tags = { tag }
         end
-        if template and template.meta then
-          settings.meta = vim.tbl_extend("force", term.meta or {}, template.meta)
+        if settings.meta then
+          settings.meta = vim.tbl_extend("force", term.meta or {}, settings.meta)
         end
         term:update(settings)
-        labels.save()
+        state.save()
         return term
       end
 
@@ -221,7 +180,7 @@ return {
         -- No on_cancel: nothing has been created yet, so backing out simply
         -- leaves no terminal behind.
         on_choose = function(tag)
-          local template = tag_templates[tag]
+          local template = templates.get(tag)
           local args = opts.args
           -- An explicit `cmd=` always wins; a template only fills the gap.
           -- Appending is safe because the value is ours, not user input --
@@ -247,8 +206,8 @@ return {
     })
 
     vim.api.nvim_create_autocmd("VimLeavePre", {
-      desc = "Persist ergoterm names and tags",
-      callback = labels.save,
+      desc = "Persist ergoterm terminal state",
+      callback = state.save,
     })
 
     -- What makes a terminal a Claude runner is `meta.claude`, set once at
@@ -260,6 +219,38 @@ return {
       return ergoterm.filter(function(t)
         return t.meta and t.meta.claude
       end)
+    end
+
+    -- Runners oldest-first. get_all() is pairs() over a table with holes, so
+    -- its order is not defined; ordering by id makes "the project's Claude
+    -- runner" mean the same terminal from one invocation to the next.
+    local function claudes_by_id()
+      local list = claudes()
+      table.sort(list, function(a, b)
+        return a.id < b.id
+      end)
+      return list
+    end
+
+    -- Build a runner from the template and write it through. The only creation
+    -- path left for Claude runners now that nothing is declared.
+    local function new_claude()
+      local template = templates.get("claude")
+      local settings = vim.deepcopy(template.settings)
+      settings.cmd = template.cmd
+      local term = ergoterm.new(settings)
+      state.save()
+      return term
+    end
+
+    -- The runner to fall back on: the oldest in this project, or a fresh one
+    -- when the project has none. Cheap unless it has to build one.
+    local function claude_runner()
+      local list = claudes_by_id()
+      if #list == 0 then
+        return new_claude()
+      end
+      return list[1]
     end
 
     -- Nothing to bring back -- ask rather than guess which terminal you meant.
@@ -289,9 +280,33 @@ return {
 
     local map = vim.keymap.set
 
+    -- No declared runner to toggle any more, so this resolves one first: build
+    -- one if the project has none, toggle it if there is exactly one, ask when
+    -- there are several.
     map("n", "<leader>tc", function()
-      sonnet:toggle()
-    end, { desc = "Toggle Claude (sonnet)" })
+      local list = claudes_by_id()
+      if #list == 0 then
+        return new_claude():toggle()
+      end
+      if #list == 1 then
+        return list[1]:toggle()
+      end
+      open_picker(function()
+        return {
+          terminals = claudes(),
+          picker = picker.titled("tag:claude"),
+          prompt = "Toggle> ",
+          callbacks = {
+            default = {
+              fn = function(term)
+                term:toggle()
+              end,
+              desc = "Toggle",
+            },
+          },
+        }
+      end)
+    end, { desc = "Toggle Claude" })
 
     -- Toggles the pane rather than a terminal: whatever holds the right-hand
     -- split closes, and the one you were last in comes back. The terminal-mode
@@ -432,6 +447,9 @@ return {
     -- not by tag.
     map("n", "<leader>tf", function()
       local file = vim.fn.expand("%:p")
+      -- Resolved first: in a project with no runner this builds one, and the
+      -- terminals list below then finds it.
+      local fallback = claude_runner()
       ergoterm.select_started({
         terminals = claudes(),
         picker = picker.titled("tag:claude"),
@@ -439,11 +457,12 @@ return {
         callbacks = function(term)
           return term:send({ term.meta.add_file(file) }, { new_line = false })
         end,
-        default = sonnet,
+        default = fallback,
       })
     end, { desc = "Send current file to Claude" })
 
     map("n", "<leader>ts", function()
+      local fallback = claude_runner()
       ergoterm.select_started({
         terminals = claudes(),
         picker = picker.titled("tag:claude"),
@@ -451,11 +470,12 @@ return {
         callbacks = function(term)
           return term:send("single_line")
         end,
-        default = sonnet,
+        default = fallback,
       })
     end, { desc = "Send line to Claude" })
 
     map("v", "<leader>ts", function()
+      local fallback = claude_runner()
       ergoterm.select_started({
         terminals = claudes(),
         picker = picker.titled("tag:claude"),
@@ -463,7 +483,7 @@ return {
         callbacks = function(term)
           return term:send("visual_selection", { trim = false })
         end,
-        default = sonnet,
+        default = fallback,
       })
     end, { desc = "Send selection to Claude" })
   end,
