@@ -399,7 +399,7 @@ local templates = require("plugins.ergoterm.templates")
 
 -- A project holding only claude runners: if next_for(nil) (a plain shell,
 -- no template) were counting names across bases instead of within one, this
--- would come back claude-2 instead of <shell>-1.
+-- would come back <shell>-2 instead of <shell>-1 -- right base, wrong count.
 local settings = state.settings_for({ cmd = "claude --model sonnet", template = "claude", tags = { "claude" }, name = naming.next_for(templates.get("claude")) })
 ergoterm.Terminal:new(settings)
 

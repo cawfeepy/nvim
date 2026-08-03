@@ -122,8 +122,11 @@ return {
       -- ergoterm name it after that command rather than numbering it as a
       -- shell. A template's command does not count -- a runner still gets
       -- its numbered claude-{N}.
+      --
+      -- An explicit `name=` is likewise the user's own answer, and returning
+      -- nil here is what stops `finish` computing over the top of it.
       local function name_for(template)
-        if parsed.cmd then
+        if parsed.cmd or parsed.name then
           return nil
         end
         return naming.next_for(template)
@@ -210,11 +213,7 @@ return {
       -- step, so backing out of any prompt simply leaves no terminal behind.
       float.choose({
         header = "How do you want to create this terminal:",
-        items = {
-          { label = "claude runner", value = "claude" },
-          { label = "zsh (tag: term)", value = "term" },
-          { label = "zsh (choose a tag)", value = "ask" },
-        },
+        items = float.creation_items(),
         on_choose = function(choice)
           if choice ~= "ask" then
             return build(choice, nil)

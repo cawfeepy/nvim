@@ -48,6 +48,12 @@ function M.choose(opts)
         if not row then
           return cancel()
         end
+        -- A row with no mapped value should never reach here, but treating it
+        -- as a dismissal is the safe reading: the creation flow would
+        -- otherwise build an untagged terminal from a nil choice.
+        if value_of[row] == nil then
+          return cancel()
+        end
         opts.on_choose(value_of[row])
       end,
       ["esc"] = cancel,
@@ -66,6 +72,19 @@ function M._rows(items)
     rows[i] = string.format("%d. %s", i, item.label)
   end
   return rows
+end
+
+--- The three ways a terminal gets created, in the order they are offered.
+---
+--- Out here rather than inline at the call site so the rows can be checked
+--- without fzf-lua: the labels are the only part of the creation flow that is
+--- testable headlessly.
+function M.creation_items()
+  return {
+    { label = "claude runner", value = "claude" },
+    { label = "zsh (tag: term)", value = "term" },
+    { label = "zsh (choose a tag)", value = "ask" },
+  }
 end
 
 return M
