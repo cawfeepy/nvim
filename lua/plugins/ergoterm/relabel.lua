@@ -70,6 +70,32 @@ function M.rename(term, opts)
   end)
 end
 
+--- Delete `term` for good: stop the job, close the window, drop it from
+--- ergoterm's collection, and write the shorter list through.
+---
+--- `force` is not optional. cleanup() leaves sticky terminals in the collection
+--- without it, and every runner here is sticky -- so without force the terminal
+--- would vanish from the screen and come straight back in the next picker.
+---
+--- Confirmation goes through M.prompt rather than vim.fn.confirm so it inherits
+--- the single-press Esc and the cursor fixes above; anything but "y" is a no.
+function M.remove(term, opts)
+  opts = opts or {}
+  vim.schedule(function()
+    M.prompt({ prompt = "Delete " .. term.name .. "? (y/N): " }, function(input)
+      if input and vim.trim(input):lower() == "y" then
+        term:cleanup({ force = true })
+        require("plugins.ergoterm.state").save()
+        if opts.on_done then
+          opts.on_done(term)
+        end
+      else
+        cancelled(opts)
+      end
+    end)
+  end)
+end
+
 --- Floating list of the tags in use, with an optional row for inventing one.
 ---
 --- Three fzf-lua details this depends on, all in its core.lua:

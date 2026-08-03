@@ -81,6 +81,15 @@ return {
             end,
             desc = "Set tags",
           },
+          ["<C-x>"] = {
+            fn = function(term)
+              -- Both paths put the list back: after a delete because the list
+              -- is now one row shorter and you may want to delete another,
+              -- after a cancel because nothing happened.
+              relabel.remove(term, { on_cancel = reopen, on_done = reopen })
+            end,
+            desc = "Delete terminal",
+          },
         },
       },
     })
