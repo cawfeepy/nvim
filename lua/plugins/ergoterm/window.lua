@@ -43,8 +43,10 @@ function M.on_open(term)
   -- binding; <C-\> above stays a double-tap and is unaffected.
   --
   -- The prompt steals focus from the terminal, and snacks leaves us in normal
-  -- mode afterwards, so focus it again on the way out -- persist_mode then
-  -- restores terminal mode, putting the cursor back where it was typing.
+  -- mode afterwards, so focus it again on the way out. Entering the terminal
+  -- buffer is what puts us back in terminal mode (persist_mode is off, so
+  -- BufEnter re-runs start_in_insert); dismissing the prompt gets there on its
+  -- own, since snacks restores focus here by itself.
   vim.keymap.set("t", "<C-;>r", function()
     require("plugins.ergoterm.relabel").rename(term, {
       on_done = function(t)
@@ -56,6 +58,18 @@ function M.on_open(term)
   end, {
     buffer = buf,
     desc = "Rename terminal",
+  })
+  -- Dismiss the pane without leaving the program, for the same reason as
+  -- <C-;>r above: the normal-mode half of this map is in init.lua, and getting
+  -- to it from here would cost a trip through <C-;><C-;> first.
+  --
+  -- Reached from terminal mode the pane is open by definition, so this only
+  -- ever takes toggle's close path.
+  vim.keymap.set("t", "<C-;>c", function()
+    require("plugins.ergoterm.pane").toggle()
+  end, {
+    buffer = buf,
+    desc = "Toggle right terminal pane",
   })
 end
 

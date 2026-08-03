@@ -12,6 +12,7 @@ return {
   config = function()
     local ergoterm = require("ergoterm")
     local labels = require("plugins.ergoterm.labels")
+    local pane = require("plugins.ergoterm.pane")
     local picker = require("plugins.ergoterm.picker")
     local relabel = require("plugins.ergoterm.relabel")
     local window = require("plugins.ergoterm.window")
@@ -40,9 +41,18 @@ return {
       -- Baseline for every terminal, including ones created ad hoc by :TermNew.
       terminal_defaults = {
         on_open = window.on_open,
-        -- Same reasoning as the Claude runners: focusing shouldn't re-run
-        -- start_in_insert and throw away a normal-mode scroll position.
-        persist_mode = true,
+        -- Entering a terminal always means typing in it, so focus lands in
+        -- terminal mode every time -- including after a trip through normal
+        -- mode to scroll, and after a prompt steals focus and hands it back.
+        --
+        -- These two settings are the whole of that behaviour and only work
+        -- together: persist_mode saves the mode on WinLeave and replays it on
+        -- BufEnter, so with it on, one <C-;><C-;> to scroll makes every later
+        -- focus land in normal mode until something types again. Off, BufEnter
+        -- re-runs start_in_insert instead. start_in_insert is already ergoterm's
+        -- default; it is pinned here because the behaviour above depends on it.
+        persist_mode = false,
+        start_in_insert = true,
         -- Plain :TermNew shells land in the same right-hand pane as the runners
         -- (plugin default is "below"), taking it over rather than stacking a new
         -- split. The displaced terminal's job keeps running -- only its window
@@ -86,7 +96,7 @@ return {
       -- Reuse the right-hand pane instead of stacking a new split per runner.
       -- Closes the sibling occupying the same layout; its job keeps running.
       exclusive_layout = true,
-      -- persist_mode and the window/normal-mode keymaps come from
+      -- The focus-mode settings and the window/normal-mode keymaps come from
       -- terminal_defaults above -- shared with plain :TermNew shells.
       meta = {
         claude = true,
@@ -252,11 +262,43 @@ return {
       end)
     end
 
+    -- Nothing to bring back -- ask rather than guess which terminal you meant.
+    -- get_all() spans tags, so the grouped rows earn their tag prefix here for
+    -- the same reason they do under <leader>tL. The default callback goes
+    -- through pane.show so a terminal picked here lands in the right-hand pane
+    -- like every other route through the toggle.
+    pane.setup({
+      on_empty = function()
+        open_picker(function()
+          return {
+            terminals = ergoterm.get_all(),
+            picker = picker.grouped("all terminals"),
+            prompt = "Show> ",
+            callbacks = {
+              default = {
+                fn = function(term)
+                  pane.show(term)
+                end,
+                desc = "Show",
+              },
+            },
+          }
+        end)
+      end,
+    })
+
     local map = vim.keymap.set
 
     map("n", "<leader>tc", function()
       sonnet:toggle()
     end, { desc = "Toggle Claude (sonnet)" })
+
+    -- Toggles the pane rather than a terminal: whatever holds the right-hand
+    -- split closes, and the one you were last in comes back. The terminal-mode
+    -- half is in window.lua, with the rest of the <C-;> maps.
+    map("n", "<C-;>c", function()
+      pane.toggle()
+    end, { desc = "Toggle right terminal pane" })
 
     -- Through the command rather than commands.new, so this inherits the tag
     -- float, the tag templates and the shell naming from the override above.
@@ -287,7 +329,9 @@ return {
       open_picker(function()
         return {
           terminals = ergoterm.get_all(),
-          picker = picker.titled("all terminals"),
+          -- The only list that spans tags, so the only one where prefixing
+          -- each row with its tag tells you anything.
+          picker = picker.grouped("all terminals"),
           prompt = "> ",
         }
       end)
