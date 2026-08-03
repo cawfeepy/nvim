@@ -12,15 +12,34 @@ local M = {}
 
 M.path = vim.fs.joinpath(vim.fn.stdpath("state"), "ergoterm-state.json")
 
+--- Resolve a cwd to a project key: the git root, so launching from
+--- `~/proj/backend/api` restores what you created in `~/proj`; the directory
+--- itself when there is no repo. Resolved first, so `/tmp` and `/private/tmp`
+--- do not split into two projects -- and resolving before the walk means the
+--- root comes back already resolved.
+---@private
+local function resolve_root(cwd)
+  cwd = vim.fn.resolve(cwd)
+  return vim.fs.root(cwd, ".git") or cwd
+end
+
 --- The project two nvim sessions have to share before they share terminals.
 ---
---- The git root, so launching from `~/proj/backend/api` restores what you
---- created in `~/proj`; the directory itself when there is no repo. Resolved
---- first, so `/tmp` and `/private/tmp` do not split into two projects -- and
---- resolving before the walk means the root comes back already resolved.
+--- The key is computed once at config time and held for the session: the
+--- first no-argument call resolves `vim.loop.cwd()` and caches it, every call
+--- after returns that cached value. Recomputing it on every call would let a
+--- `:cd` -- or a `:lcd`, which `vim.loop.cwd()` also follows -- migrate
+--- terminals between projects mid-session, which is not a thing anyone asks
+--- for. An explicit `cwd` argument (the specs probe other directories with
+--- one) always resolves fresh and never reads or writes the cache, so it can
+--- neither contaminate the session value nor be contaminated by it.
+local session_key
 function M.project_key(cwd)
-  cwd = vim.fn.resolve(cwd or vim.loop.cwd())
-  return vim.fs.root(cwd, ".git") or cwd
+  if cwd then
+    return resolve_root(cwd)
+  end
+  session_key = session_key or resolve_root(vim.loop.cwd())
+  return session_key
 end
 
 --- Decode the state file's contents. Best-effort by design: a corrupt file
@@ -111,6 +130,13 @@ end
 
 --- Drop projects whose directory no longer exists. They will never be opened
 --- again, so their records are dead weight.
+---
+--- Known limitation, accepted rather than fixed: "no longer exists" and
+--- "merely unreachable right now" look identical to `isdirectory()`. A
+--- project on an unmounted external or network volume gets pruned the next
+--- time anything saves while it's disconnected, with no signal to the user
+--- and no way back. Timestamps or a retry count would tell the two apart,
+--- but nothing here tracks either -- this comment is the whole mitigation.
 function M.prune(state, exists)
   exists = exists
     or function(dir)
@@ -125,23 +151,51 @@ function M.prune(state, exists)
   return out
 end
 
+--- Read the state file, plus whether it was understood.
+---
+--- The second return tells `save()` "the file exists but did not parse"
+--- apart from "there is no file yet": the first case must block a write --
+--- overwriting it would use `decode()`'s empty-table fallback as the new
+--- truth and silently erase every other project's records -- the second must
+--- not, since the first run on a project has no file and that still has to
+--- save normally. `decode()` itself stays a pure best-effort decoder (its
+--- contract is pinned by the specs); this just also asks, independently,
+--- whether the bytes it was given were valid JSON.
 function M.read()
   if vim.fn.filereadable(M.path) == 0 then
-    return {}
+    return {}, true
   end
   local ok, lines = pcall(vim.fn.readfile, M.path)
   if not ok then
-    return {}
+    return {}, false
   end
-  return M.decode(table.concat(lines or {}, "\n"))
+  local text = table.concat(lines or {}, "\n")
+  local decoded = M.decode(text)
+  if text == "" then
+    return decoded, true
+  end
+  local decode_ok, raw = pcall(vim.json.decode, text)
+  return decoded, decode_ok and type(raw) == "table"
 end
 
 --- A failed write is swallowed rather than blocking `:q`.
+---
+--- Written to a sibling temp path and `os.rename`d over `M.path`, rather than
+--- written in place: `os.rename` is atomic within a filesystem, so a crash or
+--- a second nvim mid-write can never leave `M.path` half-written. That
+--- truncated-mid-write file is exactly the shape of corruption `save()`
+--- guards against by refusing to overwrite what `read()` reports as
+--- unparseable -- this closes the window that produces it.
 function M.write(state)
   local ok, encoded = pcall(vim.json.encode, state)
-  if ok then
-    pcall(vim.fn.writefile, { encoded }, M.path)
+  if not ok then
+    return
   end
+  local tmp = M.path .. ".tmp"
+  if not pcall(vim.fn.writefile, { encoded }, tmp) then
+    return
+  end
+  pcall(os.rename, tmp, M.path)
 end
 
 --- Terminals in a stable order. `get_all()` is `pairs()` over a table that
@@ -157,6 +211,12 @@ local function terminals_by_id()
   return terms
 end
 
+--- Warned at most once per session: `save()` runs on every mutation, and a
+--- notification per keystroke would be worse than the file staying stale
+--- until the user fixes or deletes it.
+---@private
+local warned_unreadable = false
+
 --- Write this project's terminals through.
 ---
 --- Read-modify-write, never a blind overwrite: another nvim session in another
@@ -165,12 +225,29 @@ end
 ---
 --- Called on every mutation rather than only at exit, because VimLeavePre never
 --- runs for a crash or a SIGKILL.
+---
+--- Skips the write entirely when the file exists but didn't parse: `replace`
+--- would build the new state on top of `read()`'s empty-table fallback, and
+--- writing that out would permanently erase every other project's records
+--- for what may be a recoverable typo in the file. A genuinely absent file
+--- (first run) is not this case and still saves normally.
 function M.save()
   local records = {}
   for _, term in ipairs(terminals_by_id()) do
     records[#records + 1] = M.record_of(term)
   end
-  M.write(M.prune(M.replace(M.read(), M.project_key(), records)))
+  local existing, readable = M.read()
+  if not readable then
+    if not warned_unreadable then
+      warned_unreadable = true
+      vim.notify(
+        "ergoterm: " .. M.path .. " did not parse; skipping save to avoid erasing other projects' terminals",
+        vim.log.levels.WARN
+      )
+    end
+    return
+  end
+  M.write(M.prune(M.replace(existing, M.project_key(), records)))
 end
 
 --- Rebuild this project's terminals.

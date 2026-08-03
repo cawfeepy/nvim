@@ -14,8 +14,10 @@
 # real state.lua module with its `.path` already pointed at a scratch file
 # under /tmp. `require("plugins.ergoterm.state")` inside the config and
 # inside this script's own lua bodies both resolve to that same patched
-# module instance, so nothing outside /tmp is ever touched. Run with
-# `--verify-untouched` to have the script prove this with a checksum.
+# module instance, so nothing outside /tmp is ever touched. Scenario 8 below
+# proves it every run: the real file's md5 (or its absence) is recorded
+# before any nvim is launched and diffed against the same check afterward,
+# failing the run on any change.
 #
 # Usage: tests/ergoterm/e2e_check.sh
 # Exit status: 0 if every scenario passed, 1 otherwise.
@@ -26,6 +28,15 @@ CONFIG_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 REAL_STATE_FILE="$HOME/.local/state/nvim/ergoterm-state.json"
 BASE="/tmp/ergoterm-e2e-$$"
 mkdir -p "$BASE"
+
+# Recorded before any scenario runs, so Scenario 8 at the end can prove this
+# script never touched the user's real state file, not just assert it did not.
+REAL_STATE_EXISTED_BEFORE=0
+REAL_STATE_MD5_BEFORE=""
+if [ -f "$REAL_STATE_FILE" ]; then
+  REAL_STATE_EXISTED_BEFORE=1
+  REAL_STATE_MD5_BEFORE=$(md5 -q "$REAL_STATE_FILE" 2>/dev/null || md5sum "$REAL_STATE_FILE" | cut -d' ' -f1)
+fi
 
 PASS=0
 FAIL=0
@@ -95,10 +106,10 @@ echo "== Scenario 1+2: round trip, and nothing started"
   cat >"$BASE/round-create.lua" <<'LUA'
 local state = require("plugins.ergoterm.state")
 local ergoterm = require("ergoterm")
--- Terminal:new directly (not ergoterm.new -- see the defect note in the
--- report) so this seed terminal's cmd/name/tags are known-good, isolating
--- what this scenario actually tests: does restore() reproduce what save()
--- wrote, not whether construction itself is broken (it separately is).
+-- Terminal:new directly (not ergoterm.new) so this seed terminal's
+-- cmd/name/tags are known-good, isolating what this scenario actually
+-- tests: does restore() reproduce what save() wrote, independent of
+-- whatever path built the seed.
 local settings = state.settings_for({ cmd = "echo roundtrip-marker", name = "seed", tags = { "probe" } })
 local term = ergoterm.Terminal:new(settings)
 term:update({ name = "alpha" })
@@ -131,7 +142,7 @@ LUA
   if [ "$rname" = "alpha" ]; then
     pass "restored terminal's name round-trips ('alpha')"
   else
-    fail "restored terminal's name did NOT round-trip: expected 'alpha', got '$rname'. DEFECT: state.lua:201 calls ergoterm.new(...) with a dot, but ergoterm.lua defines 'function M:new(args)' (colon/method syntax). A dot-call passes the settings table as 'self' and leaves 'args' nil, so Terminal:new(nil) builds a default terminal, silently discarding cmd/name/tags/meta. Confirmed directly: ergoterm.new({cmd='echo x', name='y'}) yields name=/bin/zsh, cmd=/bin/zsh; ergoterm:new({...}) (colon) yields the correct terminal. init.lua:250 (new_claude()) has the same bug, so <leader>tf's runner-not-found fallback also builds a plain shell instead of a Claude runner."
+    fail "restored terminal's name did NOT round-trip: expected 'alpha', got '$rname'. This means state.restore() failed to rebuild the seed terminal faithfully -- check that settings_for()'s output still reaches Terminal:new() intact and that nothing between save() and restore() is dropping or renaming the record ($out2)."
   fi
 }
 
@@ -333,15 +344,27 @@ LUA
   [ "$countFresh" = "0" ] && pass "a fresh nvim session does not bring the deleted terminal back" || fail "deleted terminal came back in a fresh session (count=$countFresh): $outFresh"
 }
 
-echo
-echo "== Real state file integrity"
-if [ -f "$REAL_STATE_FILE" ]; then
-  after_md5=$(md5 -q "$REAL_STATE_FILE" 2>/dev/null || md5sum "$REAL_STATE_FILE" | cut -d' ' -f1)
-  echo "    $REAL_STATE_FILE md5=$after_md5"
-  echo "    (compare against the md5 recorded before this run in the task report)"
-else
-  echo "    $REAL_STATE_FILE does not exist"
-fi
+echo "== Scenario 8: real state file untouched"
+{
+  if [ "$REAL_STATE_EXISTED_BEFORE" = "1" ]; then
+    if [ -f "$REAL_STATE_FILE" ]; then
+      after_md5=$(md5 -q "$REAL_STATE_FILE" 2>/dev/null || md5sum "$REAL_STATE_FILE" | cut -d' ' -f1)
+      if [ "$after_md5" = "$REAL_STATE_MD5_BEFORE" ]; then
+        pass "the real state file's md5 is unchanged by this run ($after_md5)"
+      else
+        fail "the real state file changed during this run: before=$REAL_STATE_MD5_BEFORE after=$after_md5 ($REAL_STATE_FILE)"
+      fi
+    else
+      fail "the real state file existed before this run and is gone after it: $REAL_STATE_FILE"
+    fi
+  else
+    if [ -f "$REAL_STATE_FILE" ]; then
+      fail "the real state file did not exist before this run but exists after it: $REAL_STATE_FILE"
+    else
+      pass "the real state file still does not exist (nothing in this run created it)"
+    fi
+  fi
+}
 
 echo
 echo "== Summary: $PASS passed, $FAIL failed"

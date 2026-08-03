@@ -13,6 +13,13 @@ local by_name = {
   claude = {
     cmd = "claude --model sonnet",
     settings = {
+      -- Without this, ergoterm's _compute_name() falls back to the command
+      -- and the picker lists the runner as "claude --model sonnet" instead
+      -- of the name the runners this template replaced used to carry.
+      -- state.lua:settings_for() always overwrites this with a saved
+      -- record's own name on restore, so this is only ever the name a
+      -- freshly created runner gets.
+      name = "claude (sonnet)",
       layout = "right",
       tags = { "claude" },
       auto_list = false, -- hide from the default :TermSelect list

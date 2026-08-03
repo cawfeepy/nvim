@@ -178,6 +178,12 @@ return {
 
       -- `:TermNew tags=foo` already answers the question, so build it now.
       -- commands.new has applied the tags; only the name is left to settle.
+      --
+      -- This bypasses templates entirely -- `finish` is called with
+      -- `template = nil` -- so `:TermNew tags=claude` builds a plain shell
+      -- tagged "claude", not a Claude runner: no `cmd`, no `meta.claude`, no
+      -- `meta.template`. It saves and restores as that same plain shell.
+      -- Pre-existing behavior, not a regression from this branch; left as is.
       if parsed.tags and #parsed.tags > 0 then
         local name = shell_name_for(nil)
         return finish(require("ergoterm.commands").new(opts.args), name, nil, nil)

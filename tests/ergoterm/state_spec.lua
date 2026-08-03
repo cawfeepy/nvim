@@ -190,6 +190,21 @@ t.test("read returns nothing when the file is corrupt", function()
   state.path = original
 end)
 
+t.test("project_key with no argument is memoized across a cwd move", function()
+  local original_cwd = vim.fn.getcwd()
+  local first = state.project_key()
+  vim.fn.chdir(root .. "/proj")
+  local second = state.project_key()
+  t.eq(second, first, "the session key must not follow a :cd/chdir mid-session")
+  vim.fn.chdir(original_cwd)
+end)
+
+t.test("project_key with an explicit argument still tracks that argument", function()
+  t.eq(state.project_key(root .. "/proj"), vim.fn.resolve(root) .. "/proj",
+    "an explicit cwd must resolve fresh, not read the no-argument cache")
+  t.eq(state.project_key(root .. "/loose"), vim.fn.resolve(root) .. "/loose")
+end)
+
 -- Last, because everything above reads from it. Not a test; the spec file owns
 -- the directory it created.
 vim.fn.delete(root, "rf")

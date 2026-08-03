@@ -6,6 +6,11 @@ t.test("claude template carries a command", function()
   t.eq(templates.get("claude").cmd, "claude --model sonnet")
 end)
 
+t.test("claude settings name a freshly created runner 'claude (sonnet)'", function()
+  t.eq(templates.get("claude").settings.name, "claude (sonnet)",
+    "without this the picker would list the runner as its raw command")
+end)
+
 t.test("claude settings mark the terminal as a runner", function()
   local meta = templates.get("claude").settings.meta
   t.eq(meta.claude, true)
